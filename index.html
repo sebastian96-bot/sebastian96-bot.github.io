@@ -24,22 +24,25 @@
 #gift-wrap *{box-sizing:border-box}
 .gift-heading{position:absolute;top:max(24px,6vh);text-align:center;letter-spacing:.25em;font:12px Georgia,serif;color:#9b7d51}
 .gift-heading span{display:block;margin-top:12px;font:22px Georgia,'Songti SC',serif;letter-spacing:.15em;color:#67533d}
-.gift-stage{position:relative;width:min(66vw,330px,43vh);aspect-ratio:5/7;perspective:1200px;transform:translateY(18px);filter:drop-shadow(0 20px 22px #604b2926)}
+.gift-stage{position:relative;width:min(66vw,330px,43vh);aspect-ratio:5/7;perspective:1200px;transform:translateY(12px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));transition:transform .3s ease;filter:drop-shadow(0 20px 22px #604b2926);animation:gift-float 6s ease-in-out infinite}
+@keyframes gift-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+#gift-wrap:not([data-phase=sealed]) .gift-stage{animation-play-state:paused}
+.gift-flap-face:not(.inside):after,.gift-bottom:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at var(--light-x,35%) var(--light-y,25%),#ffffff48,transparent 65%);pointer-events:none}
 .gift-envelope{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.22,.7,.2,1),opacity .7s}
 .gift-paper{background-color:#ece0cb;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E");}
 .gift-back{position:absolute;inset:0;border:1px solid #d4c4aa;box-shadow:inset 0 0 50px #a58a5b17;border-radius:3px;background-color:#e4d4b9}
 .gift-card{position:absolute;inset:5% 6%;background:#fff9ee;padding:3%;box-shadow:0 3px 8px #49311b33;transition:transform 1.4s cubic-bezier(.2,.65,.2,1),opacity .5s;transform:translateZ(1px);overflow:hidden}
 .gift-card img{width:100%;height:100%;object-fit:contain;display:block}
 .gift-side{position:absolute;inset:0;filter:drop-shadow(0 0 1px #88735177);transform:translateZ(2px)}
-.gift-side:before{content:'';position:absolute;inset:0;background:inherit;clip-path:polygon(0 0,54% 52%,0 100%)}
-.gift-side.right{transform:translateZ(3px) rotate(180deg)}
+.gift-side:before{content:'';position:absolute;inset:0;background:inherit;clip-path:polygon(0 0,54% 34%,0 100%)}
+.gift-side.right{transform:translateZ(3px) scaleX(-1)}
 .gift-side{background:none}.gift-side:before{background-color:#ebdfcb;background-image:var(--paper-texture)}
-.gift-bottom{position:absolute;inset:0;clip-path:polygon(0 100%,0 92%,50% 39%,100% 92%,100% 100%);background-color:#f1e6d3;transform:translateZ(4px)}
+.gift-bottom{position:absolute;inset:0;clip-path:polygon(0 100%,0 75%,50% 31%,100% 75%,100% 100%);background-color:#f1e6d3;transform:translateZ(4px)}
 .gift-bottom:after{content:'';position:absolute;bottom:8%;left:0;width:100%;text-align:center;color:#a38a64;letter-spacing:.28em;font-size:9px}
-.gift-flap{position:absolute;inset:0 0 44%;transform-origin:50% 0;transform-style:preserve-3d;transform:translateZ(6px);transition:transform 1.1s cubic-bezier(.3,.05,.2,1)}
+.gift-flap{position:absolute;inset:0 0 65%;transform-origin:50% 0;transform-style:preserve-3d;transform:translateZ(6px);transition:transform 1.1s cubic-bezier(.3,.05,.2,1)}
 .gift-flap-face{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 8%,58% 95%,50% 100%,42% 95%,0 8%);backface-visibility:hidden;background-color:#f4ead8;box-shadow:inset 0 10px 45px #9f855b18}
 .gift-flap-face.inside{transform:rotateY(180deg);background-color:#792d32;background-image:radial-gradient(#caa15d 1px,transparent 1.5px);background-size:21px 21px}
-#gift-seal{position:absolute;z-index:8;left:50%;top:48%;width:84px;height:84px;padding:0;margin:-42px;border:0;border-radius:45% 51% 46% 48%;background:radial-gradient(circle at 32% 25%,#c94f43,#9c2926 55%,#6e1d22);box-shadow:inset 2px 3px 3px #ee99866b,inset -3px -3px 4px #54141c99,0 5px 7px #613e3b55;transform:translateZ(12px) rotate(-8deg);transition:transform .55s,opacity .45s;cursor:pointer;color:#efbe83}
+#gift-seal{position:absolute;z-index:8;left:50%;top:35%;width:84px;height:84px;padding:0;margin:-42px;border:0;border-radius:45% 51% 46% 48%;background:radial-gradient(circle at var(--light-x,32%) var(--light-y,25%),#c94f43,#9c2926 55%,#6e1d22);box-shadow:inset 2px 3px 3px #ee99866b,inset -3px -3px 4px #54141c99,0 5px 7px #613e3b55;transform:translateZ(12px) rotate(-8deg);transition:transform .55s,opacity .45s;cursor:pointer;color:#efbe83}
 #gift-seal:before{content:'';position:absolute;inset:8px;border:2px solid #e4926866;border-radius:50%;box-shadow:inset 0 1px 3px #4f111999,0 1px 1px #f5ac7855}
 #gift-seal svg{width:40px;height:40px;filter:drop-shadow(0 1px 1px #4c0f15);position:relative}
 #gift-seal:hover{filter:brightness(1.12)}#gift-seal:focus-visible{outline:3px solid #b3925d;outline-offset:7px}#gift-seal:disabled{cursor:wait}
@@ -54,7 +57,7 @@
 #gift-wrap[data-phase=extract] .gift-envelope{transform:translateY(90px) scale(.85)}
 #gift-wrap.gift-leaving{opacity:0;transition:opacity .65s ease;pointer-events:none}
 @media(max-height:600px){.gift-heading{top:16px}.gift-heading span{font-size:17px;margin-top:4px}.gift-caption{bottom:17px}.gift-stage{width:min(53vw,39vh)}}
-@media(prefers-reduced-motion:reduce){#gift-wrap *,#gift-wrap{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#gift-wrap *,#gift-wrap{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -79,9 +82,15 @@
 
 
 
+
+
+
+
+
+
 <!-- gift-envelope:start -->
 <section id="gift-wrap" aria-label="收到一封信" data-phase="sealed" hidden>
-  <div class="gift-heading">A LITTLE LETTER FOR YOU<span>有一份心意，寄给你</span></div>
+  <div class="gift-heading" hidden></div>
   <div class="gift-stage"><div class="gift-envelope">
     <div class="gift-back gift-paper"></div>
     <div class="gift-card"><img id="gift-cover" alt="信封里的贺卡封面"></div>
@@ -98,7 +107,50 @@
 <button id="gift-replay" type="button" hidden>↶ 再拆一次信</button>
 <!-- gift-envelope:end -->
 
-<script id="gift-script">// Original, reusable envelope stage. No access to recipient iframe DOM is needed.
+<script id="gift-script">function installCardOpeningSound(){
+  if(window.__cardOpeningSoundInstalled)return;
+  window.__cardOpeningSoundInstalled=true;
+  let ctx,buffer,last=0;
+  function unlock(){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      ctx=ctx||new AC();if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    }catch{}
+  }
+  function rustle(){
+    unlock();if(!ctx||ctx.state!=='running'||performance.now()-last<200)return;
+    last=performance.now();
+    if(!buffer){
+      const length=Math.floor(ctx.sampleRate*.82);buffer=ctx.createBuffer(1,length,ctx.sampleRate);
+      const data=buffer.getChannelData(0);let smooth=0;
+      for(let i=0;i<length;i++){
+        const t=i/length;const noise=Math.random()*2-1;smooth=.8*smooth+.2*noise;
+        const fold=.35+.65*Math.pow(Math.sin(t*28+Math.sin(t*57)),2);
+        data[i]=(noise*.38+smooth)*fold*Math.pow(Math.sin(Math.PI*t),1.3);
+      }
+    }
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    source.buffer=buffer;source.playbackRate.value=.94+Math.random()*.1;
+    filter.type='bandpass';filter.frequency.value=1800;filter.Q.value=.48;
+    gain.gain.setValueAtTime(.32,ctx.currentTime);
+    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};source.start();
+  }
+  // Audio is unlocked by a gesture, but only a real closed -> open transition plays it.
+  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
+  document.addEventListener('keydown',unlock,{capture:true});
+  const previous=new WeakMap();
+  function scan(){
+    document.querySelectorAll('[data-act="open"],#toggle[aria-expanded]').forEach(button=>{
+      const opened=button.getAttribute(button.hasAttribute('data-act')?'aria-pressed':'aria-expanded')==='true';
+      if(previous.has(button)&&!previous.get(button)&&opened)rustle();
+      previous.set(button,opened);
+    });
+  }
+  scan();new MutationObserver(scan).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','aria-expanded']});
+}
+
+// Original, reusable envelope stage. No access to recipient iframe DOM is needed.
 const GiftEnvelope = (() => {
   const wrap=document.getElementById('gift-wrap');
   const seal=document.getElementById('gift-seal');
@@ -107,13 +159,24 @@ const GiftEnvelope = (() => {
   const caption=document.getElementById('gift-caption');
   let frame, busy=false, ready=false, run=0;
   const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  function level(){wrap.style.setProperty('--tilt-x','0deg');wrap.style.setProperty('--tilt-y','0deg');}
+  wrap.addEventListener('pointermove',event=>{
+    if(busy||motion.matches)return;
+    const bounds=wrap.getBoundingClientRect();
+    const x=Math.max(-1,Math.min(1,(event.clientX-bounds.left)/bounds.width*2-1));
+    const y=Math.max(-1,Math.min(1,(event.clientY-bounds.top)/bounds.height*2-1));
+    wrap.style.setProperty('--tilt-x',(-y*4).toFixed(2)+'deg');wrap.style.setProperty('--tilt-y',(x*6).toFixed(2)+'deg');
+    wrap.style.setProperty('--light-x',(50+x*28)+'%');wrap.style.setProperty('--light-y',(35+y*22)+'%');
+  },{passive:true});
+  wrap.addEventListener('pointerleave',level);wrap.addEventListener('pointerup',event=>{if(event.pointerType!=='mouse')level();});
   function finish(){
     ++run;busy=false;wrap.hidden=true;wrap.classList.remove('gift-leaving');
     frame.style.opacity='1';frame.style.pointerEvents='auto';frame.inert=false;
     frame.removeAttribute('aria-hidden');frame.tabIndex=0;replay.hidden=false;frame.focus();
   }
   async function open(){
-    if(!ready||busy)return;busy=true;const token=++run;
+    if(!ready||busy)return;busy=true;level();const token=++run;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
     seal.disabled=true;caption.textContent='封存的心意，正在慢慢打开…';
     for(const [phase,ms] of [['unseal',520],['flap',1100],['extract',1550]]){
@@ -133,6 +196,11 @@ const GiftEnvelope = (() => {
   skip.addEventListener('click',()=>{if(ready)finish();});
   replay.addEventListener('click',()=>{reset();seal.focus();});
   return {
+    withOpeningSound(html){
+      const script='<scr'+'ipt>('+installCardOpeningSound.toString()+')();</scr'+'ipt>';
+      const end=html.toLowerCase().lastIndexOf('</body>');
+      return end>=0?html.slice(0,end)+script+html.slice(end):html+script;
+    },
     prepare(cardFrame,html){
       frame=cardFrame;ready=false;
       const data=html.match(/<script[^>]*id="card-data"[^>]*>([\s\S]*?)<\/script>/);
@@ -228,7 +296,7 @@ const GiftEnvelope = (() => {
         welcome.hidden = true;
         frame.onload = () => GiftEnvelope.loaded();
         document.title = typeof card.title === 'string' ? card.title + ' · 给你的贺卡' : '一张寄给你的贺卡';
-        frame.srcdoc = html;
+        frame.srcdoc = GiftEnvelope.withOpeningSound(html);
       } catch (error) {
         GiftEnvelope.cancel();
         frame.hidden = true;
