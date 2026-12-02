@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>一张寄给你的贺卡</title>
+  <link rel="icon" href="data:,">
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#f8f5ed;color:#3c483e;font-family:system-ui,sans-serif}
+    main{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:28px}
+    .envelope{width:min(100%,430px);text-align:center;padding:38px 24px;border:1px solid #d7cdb9;background:#fffdf7;box-shadow:0 16px 55px #4937200a}
+    .ornament{color:#a28045;font-size:28px}h1{font-family:Georgia,'Songti SC',SimSun,serif;font-size:28px;font-weight:400;letter-spacing:.08em}
+    p{font-size:14px;line-height:1.8;color:#73766d}form{display:flex;gap:8px;margin-top:24px}
+    input{min-width:0;flex:1;border:1px solid #d7cdb9;border-radius:5px;padding:12px;font:inherit;background:#fff}
+    button{border:0;border-radius:5px;padding:12px 16px;background:#3f5849;color:#fff;font:inherit;cursor:pointer}
+    button:focus-visible,input:focus-visible{outline:3px solid #c4a56b;outline-offset:3px}
+    #retry{margin-top:16px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <main id="welcome">
+    <section class="envelope">
+      <div class="ornament" aria-hidden="true">✧</div>
+      <h1>一张寄给你的贺卡</h1>
+      <p id="status" role="status" aria-live="polite">每一份心意，都值得慢慢打开。</p>
+      <form id="lookup" hidden>
+        <input id="code" aria-label="贺卡编号" placeholder="输入贺卡编号" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="32">
+        <button type="submit">打开</button>
+      </form>
+      <button id="retry" type="button" hidden>重新加载</button>
+    </section>
+  </main>
+  <iframe id="card" title="互动贺卡" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
+  <script>
+    // 只替换下一行双引号内的文字。这里使用 sb_publishable_ 开头的公开密钥。
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LfSG32NmXHFCm-WmnzWdng_FP9htyRe";
+    const SUPABASE_URL = "https://mvxgxgqakokhwxfqctmv.supabase.co";
+
+    const statusEl = document.getElementById('status');
+    const welcome = document.getElementById('welcome');
+    const frame = document.getElementById('card');
+    const lookup = document.getElementById('lookup');
+    const retry = document.getElementById('retry');
+    const validCode = value => /^[A-Za-z0-9_-]{12,32}$/.test(value);
+    retry.onclick = () => location.reload();
+    lookup.onsubmit = event => {
+      event.preventDefault();
+      const code = document.getElementById('code').value.trim();
+      if (!validCode(code)) { statusEl.textContent = '请检查贺卡编号，注意大小写。'; return; }
+      const url = new URL(location.href);
+      url.searchParams.set('c', code);
+      location.assign(url.href);
+    };
+
+    async function openCard() {
+      const code = new URL(location.href).searchParams.get('c');
+      if (!code) { lookup.hidden = false; return; }
+      if (!validCode(code)) { statusEl.textContent = '贺卡编号不完整，请检查朋友发来的链接。'; lookup.hidden = false; return; }
+      if (!SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')) {
+        statusEl.textContent = '展示页尚未配置完成，请先在 index.html 中填入 Supabase 公开密钥。';
+        return;
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      try {
+        statusEl.textContent = '正在寻找寄给你的心意…';
+        const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_greeting_card', {
+          method: 'POST',
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ card_code: code }),
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error('暂时无法读取贺卡，请检查网络或展示页配置。');
+        const rows = await response.json();
+        if (!Array.isArray(rows) || !rows.length) throw new Error('这张贺卡暂未发布，或编号有误。');
+        const card = rows[0];
+        if (typeof card.file_path !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_./-]*\.html$/.test(card.file_path)
+            || card.file_path.split('/').some(part => !part || part === '.' || part === '..')
+            || !/^[a-f0-9]{64}$/.test(card.sha256)) throw new Error('贺卡记录不完整，请联系制作者。');
+        statusEl.textContent = '正在展开信封…';
+        const file = await fetch(SUPABASE_URL + '/storage/v1/object/public/cards/' + card.file_path.split('/').map(encodeURIComponent).join('/'), { signal: controller.signal });
+        if (!file.ok) throw new Error('贺卡文件暂时无法读取，请稍后再试。');
+        if (Number(file.headers.get('content-length')) > 20971520) throw new Error('贺卡文件过大，请联系制作者。');
+        const bytes = await file.arrayBuffer();
+        if (bytes.byteLength > 20971520) throw new Error('贺卡文件过大，请联系制作者。');
+        const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+        if (digest !== card.sha256) throw new Error('贺卡文件已更新，请制作者同步更新文件校验值。');
+        let html = new TextDecoder().decode(bytes);
+        // 使用文件内保存好的祝福和内页，避免收件端的本地草稿覆盖成品。
+        const statePattern = /(<script type="application\/json" id="letter-state">)([\s\S]*?)(<\/script>)/;
+        const match = html.match(statePattern);
+        if (!match) throw new Error('这份文件不包含支持的贺卡内容。');
+        const state = JSON.parse(match[2]);
+        state.recipientView = true;
+        state.preview = false;
+        state.composeShare = false;
+        html = html.replace(statePattern, (_, start, data, end) => start + JSON.stringify(state).replace(/</g, '\\u003c') + end);
+        // 兼容旧导出文件：展示模式不启动编辑器的图片回调和尺寸监听。
+        html = html.replace('if(original && !state.preview) {', 'if(original && !state.preview && !state.recipientView) {');
+        html = html.replace('new ResizeObserver(positionInline).observe(paperWrap);', 'if(!state.recipientView && !state.preview)new ResizeObserver(positionInline).observe(paperWrap);');
+        if (!html.includes("if(state.recipientView){el('letter-open').hidden=true;return}")) {
+          html = html.replace("if(state.preview){el('letter-open').hidden=true;", "if(state.recipientView){el('letter-open').hidden=true;return}if(state.preview){el('letter-open').hidden=true;");
+        }
+        frame.onload = () => { welcome.hidden = true; frame.hidden = false; };
+        document.title = typeof card.title === 'string' ? card.title + ' · 给你的贺卡' : '一张寄给你的贺卡';
+        frame.srcdoc = html;
+      } catch (error) {
+        frame.hidden = true;
+        welcome.hidden = false;
+        statusEl.textContent = error.name === 'AbortError' ? '加载时间有些长，请检查网络后重试。' : (error.message || '贺卡暂时无法打开，请稍后重试。');
+        retry.hidden = false;
+      } finally { clearTimeout(timeout); }
+    }
+    openCard();
+  </script>
+</body>
+</html>
