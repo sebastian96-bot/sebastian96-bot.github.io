@@ -284,6 +284,14 @@ const GiftEnvelope = (() => {
           if (typeof inner !== 'string' || inner.length > 20971520) throw new Error('信封内的贺卡数据无效。');
           html = inner;
         }
+        // Update the legacy interaction hint without changing the saved message.
+        html = html.replace(/(<script[^>]*id="card-data"[^>]*>)([\s\S]*?)(<\/script>)/, (whole, start, raw, end) => {
+          const data = JSON.parse(raw);
+          if (data.page?.hintText !== '点花环抖落积雪 · 点小猫、花、礼物或灯互动 · 点留白翻开') return whole;
+          data.page.hintText = '点图案互动，点空白处打开贺卡';
+          return start + JSON.stringify(data).replace(/</g, '\\u003c') + end;
+        });
+        html = html.replace('<p class="gc-hint">点花环抖落积雪 · 点小猫、花、礼物或灯互动 · 点留白翻开</p>', '<p class="gc-hint">点图案互动，点空白处打开贺卡</p>');
         // 使用文件内保存好的祝福和内页，避免收件端的本地草稿覆盖成品。
         const statePattern = /(<script type="application\/json" id="letter-state">)([\s\S]*?)(<\/script>)/;
         const match = html.match(statePattern);
