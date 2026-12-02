@@ -18,6 +18,44 @@
     #retry{margin-top:16px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
     [hidden]{display:none!important}
   </style>
+<style id="gift-style">:root{--paper-texture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Original envelope presentation; card renderer stays in its isolated iframe. */
+#gift-wrap{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#fffdf8,#f2ede4 80%);perspective:1400px;color:#665441}
+#gift-wrap *{box-sizing:border-box}
+.gift-heading{position:absolute;top:max(24px,6vh);text-align:center;letter-spacing:.25em;font:12px Georgia,serif;color:#9b7d51}
+.gift-heading span{display:block;margin-top:12px;font:22px Georgia,'Songti SC',serif;letter-spacing:.15em;color:#67533d}
+.gift-stage{position:relative;width:min(66vw,330px,43vh);aspect-ratio:5/7;perspective:1200px;transform:translateY(18px);filter:drop-shadow(0 20px 22px #604b2926)}
+.gift-envelope{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.22,.7,.2,1),opacity .7s}
+.gift-paper{background-color:#ece0cb;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E");}
+.gift-back{position:absolute;inset:0;border:1px solid #d4c4aa;box-shadow:inset 0 0 50px #a58a5b17;border-radius:3px;background-color:#e4d4b9}
+.gift-card{position:absolute;inset:5% 6%;background:#fff9ee;padding:3%;box-shadow:0 3px 8px #49311b33;transition:transform 1.4s cubic-bezier(.2,.65,.2,1),opacity .5s;transform:translateZ(1px);overflow:hidden}
+.gift-card img{width:100%;height:100%;object-fit:contain;display:block}
+.gift-side{position:absolute;inset:0;filter:drop-shadow(0 0 1px #88735177);transform:translateZ(2px)}
+.gift-side:before{content:'';position:absolute;inset:0;background:inherit;clip-path:polygon(0 0,54% 52%,0 100%)}
+.gift-side.right{transform:translateZ(3px) rotate(180deg)}
+.gift-side{background:none}.gift-side:before{background-color:#ebdfcb;background-image:var(--paper-texture)}
+.gift-bottom{position:absolute;inset:0;clip-path:polygon(0 100%,0 92%,50% 39%,100% 92%,100% 100%);background-color:#f1e6d3;transform:translateZ(4px)}
+.gift-bottom:after{content:'';position:absolute;bottom:8%;left:0;width:100%;text-align:center;color:#a38a64;letter-spacing:.28em;font-size:9px}
+.gift-flap{position:absolute;inset:0 0 44%;transform-origin:50% 0;transform-style:preserve-3d;transform:translateZ(6px);transition:transform 1.1s cubic-bezier(.3,.05,.2,1)}
+.gift-flap-face{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 8%,58% 95%,50% 100%,42% 95%,0 8%);backface-visibility:hidden;background-color:#f4ead8;box-shadow:inset 0 10px 45px #9f855b18}
+.gift-flap-face.inside{transform:rotateY(180deg);background-color:#792d32;background-image:radial-gradient(#caa15d 1px,transparent 1.5px);background-size:21px 21px}
+#gift-seal{position:absolute;z-index:8;left:50%;top:48%;width:84px;height:84px;padding:0;margin:-42px;border:0;border-radius:45% 51% 46% 48%;background:radial-gradient(circle at 32% 25%,#c94f43,#9c2926 55%,#6e1d22);box-shadow:inset 2px 3px 3px #ee99866b,inset -3px -3px 4px #54141c99,0 5px 7px #613e3b55;transform:translateZ(12px) rotate(-8deg);transition:transform .55s,opacity .45s;cursor:pointer;color:#efbe83}
+#gift-seal:before{content:'';position:absolute;inset:8px;border:2px solid #e4926866;border-radius:50%;box-shadow:inset 0 1px 3px #4f111999,0 1px 1px #f5ac7855}
+#gift-seal svg{width:40px;height:40px;filter:drop-shadow(0 1px 1px #4c0f15);position:relative}
+#gift-seal:hover{filter:brightness(1.12)}#gift-seal:focus-visible{outline:3px solid #b3925d;outline-offset:7px}#gift-seal:disabled{cursor:wait}
+.gift-caption{position:absolute;bottom:max(30px,6vh);text-align:center;font:13px/1.8 Georgia,'Songti SC',serif;color:#88755d;margin:0 20px}
+.gift-caption small{display:block;color:#ad9d86;font-size:10px;letter-spacing:.15em}
+#gift-skip{position:absolute;bottom:16px;right:18px;padding:8px;border:0;background:transparent;color:#8d806d;font-size:11px}
+#gift-replay{position:fixed;top:max(15px,env(safe-area-inset-top));left:15px;z-index:10;border:1px solid #d9cdb6;background:#fffdf5ed;color:#65553d;border-radius:24px;padding:10px 15px;font-size:12px;box-shadow:0 3px 12px #0001}
+#gift-wrap[data-phase=unseal] #gift-seal,#gift-wrap[data-phase=flap] #gift-seal,#gift-wrap[data-phase=extract] #gift-seal{transform:translate3d(12px,80px,45px) rotate(28deg);opacity:0;pointer-events:none}
+#gift-wrap[data-phase=flap] .gift-flap,#gift-wrap[data-phase=extract] .gift-flap{transform:translateZ(6px) rotateX(178deg)}
+#gift-wrap[data-phase=extract] .gift-card{transform:translate3d(0,-66%,8px) rotate(-3deg)}
+#gift-wrap[data-phase=extract] .gift-flap{transform:translateZ(-12px) rotateX(180deg)}
+#gift-wrap[data-phase=extract] .gift-envelope{transform:translateY(90px) scale(.85)}
+#gift-wrap.gift-leaving{opacity:0;transition:opacity .65s ease;pointer-events:none}
+@media(max-height:600px){.gift-heading{top:16px}.gift-heading span{font-size:17px;margin-top:4px}.gift-caption{bottom:17px}.gift-stage{width:min(53vw,39vh)}}
+@media(prefers-reduced-motion:reduce){#gift-wrap *,#gift-wrap{transition:none!important}}
+</style>
 </head>
 <body>
   <main id="welcome">
@@ -32,6 +70,82 @@
       <button id="retry" type="button" hidden>重新加载</button>
     </section>
   </main>
+
+
+
+
+
+
+
+
+
+<!-- gift-envelope:start -->
+<section id="gift-wrap" aria-label="收到一封信" data-phase="sealed" hidden>
+  <div class="gift-heading">A LITTLE LETTER FOR YOU<span>有一份心意，寄给你</span></div>
+  <div class="gift-stage"><div class="gift-envelope">
+    <div class="gift-back gift-paper"></div>
+    <div class="gift-card"><img id="gift-cover" alt="信封里的贺卡封面"></div>
+    <div class="gift-side gift-paper"></div><div class="gift-side right gift-paper"></div>
+    <div class="gift-bottom gift-paper"></div>
+    <div class="gift-flap"><div class="gift-flap-face gift-paper"></div><div class="gift-flap-face inside"></div></div>
+    <button id="gift-seal" type="button" aria-label="拆开火漆，打开贺卡" disabled>
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19M19 9l5 5 5-5M19 39l5-5 5 5M9 20l7-2-2-7M34 37l-2-7 7-2M9 28l7 2-2 7M34 11l-2 7 7 2"/></svg>
+    </button>
+  </div></div>
+  <p class="gift-caption" id="gift-caption" aria-live="polite">正在装好你的贺卡…</p>
+  <button id="gift-skip" type="button" disabled>直接看贺卡</button>
+</section>
+<button id="gift-replay" type="button" hidden>↶ 再拆一次信</button>
+<!-- gift-envelope:end -->
+
+<script id="gift-script">// Original, reusable envelope stage. No access to recipient iframe DOM is needed.
+const GiftEnvelope = (() => {
+  const wrap=document.getElementById('gift-wrap');
+  const seal=document.getElementById('gift-seal');
+  const skip=document.getElementById('gift-skip');
+  const replay=document.getElementById('gift-replay');
+  const caption=document.getElementById('gift-caption');
+  let frame, busy=false, ready=false, run=0;
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  function finish(){
+    ++run;busy=false;wrap.hidden=true;wrap.classList.remove('gift-leaving');
+    frame.style.opacity='1';frame.style.pointerEvents='auto';frame.inert=false;
+    frame.removeAttribute('aria-hidden');frame.tabIndex=0;replay.hidden=false;frame.focus();
+  }
+  async function open(){
+    if(!ready||busy)return;busy=true;const token=++run;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+    seal.disabled=true;caption.textContent='封存的心意，正在慢慢打开…';
+    for(const [phase,ms] of [['unseal',520],['flap',1100],['extract',1550]]){
+      wrap.dataset.phase=phase;await pause(ms);if(token!==run)return;
+    }
+    frame.style.opacity='1';wrap.classList.add('gift-leaving');
+    await pause(650);if(token===run)finish();
+  }
+  function reset(){
+    ++run;busy=false;wrap.hidden=false;wrap.dataset.phase='sealed';wrap.classList.remove('gift-leaving');
+    replay.hidden=true;frame.style.opacity='0';frame.style.pointerEvents='none';
+    frame.inert=true;frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
+    seal.disabled=!ready;skip.disabled=!ready;
+    caption.textContent=ready?'点一下火漆，拆开这封信':'正在装好你的贺卡…';
+  }
+  seal.addEventListener('click',open);
+  skip.addEventListener('click',()=>{if(ready)finish();});
+  replay.addEventListener('click',()=>{reset();seal.focus();});
+  return {
+    prepare(cardFrame,html){
+      frame=cardFrame;ready=false;
+      const data=html.match(/<script[^>]*id="card-data"[^>]*>([\s\S]*?)<\/script>/);
+      let src='';try{src=JSON.parse(data[1]).cards[0].image||'';}catch{}
+      const cover=document.getElementById('gift-cover');
+      if(/^data:image\/(png|jpe?g|webp);base64,/i.test(src)){cover.src=src;cover.hidden=false;}else{cover.removeAttribute('src');cover.hidden=true;}
+      frame.hidden=false;reset();
+    },
+    loaded(){ready=true;seal.disabled=false;skip.disabled=false;caption.textContent='点一下火漆，拆开这封信';},
+    cancel(){++run;ready=false;busy=false;wrap.hidden=true;replay.hidden=true;}
+  };
+})();
+</script>
   <iframe id="card" title="互动贺卡" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
   <script>
     // 只替换下一行双引号内的文字。这里使用 sb_publishable_ 开头的公开密钥。
@@ -79,7 +193,7 @@
         if (typeof card.file_path !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_./-]*\.html$/.test(card.file_path)
             || card.file_path.split('/').some(part => !part || part === '.' || part === '..')
             || !/^[a-f0-9]{64}$/.test(card.sha256)) throw new Error('贺卡记录不完整，请联系制作者。');
-        statusEl.textContent = '正在展开信封…';
+        statusEl.textContent = '正在准备贺卡…';
         const file = await fetch(SUPABASE_URL + '/storage/v1/object/public/cards/' + card.file_path.split('/').map(encodeURIComponent).join('/'), { signal: controller.signal });
         if (!file.ok) throw new Error('贺卡文件暂时无法读取，请稍后再试。');
         if (Number(file.headers.get('content-length')) > 20971520) throw new Error('贺卡文件过大，请联系制作者。');
@@ -88,6 +202,13 @@
         const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
         if (digest !== card.sha256) throw new Error('贺卡文件已更新，请制作者同步更新文件校验值。');
         let html = new TextDecoder().decode(bytes);
+        // New downloads already contain an envelope. Unwrap once so the viewer presents only one.
+        const packed = new DOMParser().parseFromString(html, 'text/html').getElementById('gift-card-payload');
+        if (packed) {
+          const inner = JSON.parse(packed.textContent);
+          if (typeof inner !== 'string' || inner.length > 20971520) throw new Error('信封内的贺卡数据无效。');
+          html = inner;
+        }
         // 使用文件内保存好的祝福和内页，避免收件端的本地草稿覆盖成品。
         const statePattern = /(<script type="application\/json" id="letter-state">)([\s\S]*?)(<\/script>)/;
         const match = html.match(statePattern);
@@ -103,10 +224,13 @@
         if (!html.includes("if(state.recipientView){el('letter-open').hidden=true;return}")) {
           html = html.replace("if(state.preview){el('letter-open').hidden=true;", "if(state.recipientView){el('letter-open').hidden=true;return}if(state.preview){el('letter-open').hidden=true;");
         }
-        frame.onload = () => { welcome.hidden = true; frame.hidden = false; };
+        GiftEnvelope.prepare(frame, html);
+        welcome.hidden = true;
+        frame.onload = () => GiftEnvelope.loaded();
         document.title = typeof card.title === 'string' ? card.title + ' · 给你的贺卡' : '一张寄给你的贺卡';
         frame.srcdoc = html;
       } catch (error) {
+        GiftEnvelope.cancel();
         frame.hidden = true;
         welcome.hidden = false;
         statusEl.textContent = error.name === 'AbortError' ? '加载时间有些长，请检查网络后重试。' : (error.message || '贺卡暂时无法打开，请稍后重试。');
