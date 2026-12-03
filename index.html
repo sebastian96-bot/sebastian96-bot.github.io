@@ -22,6 +22,8 @@
 /* Original envelope presentation; card renderer stays in its isolated iframe. */
 #gift-wrap{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#fffdf8,#f2ede4 80%);perspective:1400px;color:#665441}
 #gift-wrap *{box-sizing:border-box}
+#gift-wrap:is(.gift-picture-background,.gift-dark-background) .gift-caption{color:#fff3df;text-shadow:0 1px 4px #000}
+#gift-wrap:is(.gift-picture-background,.gift-dark-background) #gift-skip{color:#fff3df;background:#30271fbb;border-radius:20px;padding:7px 12px}
 .gift-heading{position:absolute;top:max(24px,6vh);text-align:center;letter-spacing:.25em;font:12px Georgia,serif;color:#9b7d51}
 .gift-heading span{display:block;margin-top:12px;font:22px Georgia,'Songti SC',serif;letter-spacing:.15em;color:#67533d}
 .gift-stage{position:relative;width:min(66vw,330px,43vh);aspect-ratio:5/7;perspective:1200px;transform:translateY(12px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));transition:transform .3s ease;filter:drop-shadow(0 20px 22px #604b2926);animation:gift-float 6s ease-in-out infinite}
@@ -86,6 +88,12 @@
       <button id="retry" type="button" hidden>重新加载</button>
     </section>
   </main>
+
+
+
+
+
+
 
 
 
@@ -211,6 +219,36 @@ window.GreetingEnvelopeThemes=(()=>{
   return {options,find,apply,thumbnail};
 })();
 
+// Runs inside the sandbox: report the actual card backdrop without exposing its DOM.
+function installEnvelopeBackgroundSync(){
+  if(window.__envelopeBackgroundSync || window.parent===window)return;
+  window.__envelopeBackgroundSync=true;
+  let queued=false,last='';
+  function report(){
+    queued=false;
+    const surface=document.querySelector('.gc, #scene, #root > main')||document.body;
+    if(!surface)return;
+    const style=getComputedStyle(surface);
+    let color=style.backgroundColor;
+    if(color==='rgba(0, 0, 0, 0)' || color==='transparent')color=getComputedStyle(document.body).backgroundColor;
+    if(color==='rgba(0, 0, 0, 0)' || color==='transparent')color='#fff';
+    const background={color,image:style.backgroundImage,position:style.backgroundPosition,size:style.backgroundSize,repeat:style.backgroundRepeat};
+    const key=JSON.stringify(background);if(key===last)return;last=key;
+    parent.postMessage({type:'greeting-card-background',background},'*');
+  }
+  function schedule(){if(!queued){queued=true;requestAnimationFrame(report);}}
+  const selector='.gc, #scene, #root > main';
+  new MutationObserver(records=>{
+    const relevant=records.some(record=>record.type==='attributes'
+      ? record.target===document.body || record.target.matches(selector)
+      : [...record.addedNodes].some(node=>node.nodeType===1 && (node.matches(selector)||node.querySelector(selector))));
+    if(relevant)schedule();
+  }).observe(document.body,{attributes:true,attributeFilter:['style','class','data-card-background'],childList:true,subtree:true});
+  window.addEventListener('resize',schedule);
+  window.addEventListener('load',schedule);
+  schedule();
+}
+
 // Original, reusable envelope stage. No access to recipient iframe DOM is needed.
 const GiftEnvelope = (() => {
   const wrap=document.getElementById('gift-wrap');
@@ -219,6 +257,25 @@ const GiftEnvelope = (() => {
   const replay=document.getElementById('gift-replay');
   const caption=document.getElementById('gift-caption');
   let frame, busy=false, ready=false, run=0;
+  function applyBackground(background){
+    if(!background || typeof background!=='object')return;
+    const properties={color:'backgroundColor',image:'backgroundImage',position:'backgroundPosition',size:'backgroundSize',repeat:'backgroundRepeat'};
+    for(const [key,property] of Object.entries(properties)){
+      const value=background[key];
+      if(typeof value!=='string'||value.length>2097152)continue;
+      // Backgrounds may contain our embedded image or CSS gradients, never remote URLs.
+      if(key==='image' && /url\(/i.test(value) && !/^url\("data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+"\)$/i.test(value))continue;
+      wrap.style[property]=value;
+    }
+    wrap.classList.toggle('gift-picture-background',wrap.style.backgroundImage.includes('url('));
+    const channels=getComputedStyle(wrap).backgroundColor.match(/[\d.]+/g);
+    const dark=channels && (+channels[0]*.2126 + +channels[1]*.7152 + +channels[2]*.0722)<125;
+    wrap.classList.toggle('gift-dark-background',!!dark);
+  }
+  window.addEventListener('message',event=>{
+    if(event.source!==frame?.contentWindow || event.data?.type!=='greeting-card-background')return;
+    applyBackground(event.data.background);
+  });
   const pause=ms=>new Promise(r=>setTimeout(r,ms));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   function level(){wrap.style.setProperty('--tilt-x','0deg');wrap.style.setProperty('--tilt-y','0deg');}
@@ -258,15 +315,22 @@ const GiftEnvelope = (() => {
   replay.addEventListener('click',()=>{reset();seal.focus();});
   return {
     withOpeningSound(html){
-      const script='<scr'+'ipt>('+installCardOpeningSound.toString()+')();</scr'+'ipt>';
+      const script='<scr'+'ipt>('+installCardOpeningSound.toString()+')();('+installEnvelopeBackgroundSync.toString()+')();</scr'+'ipt>';
       const end=html.toLowerCase().lastIndexOf('</body>');
       return end>=0?html.slice(0,end)+script+html.slice(end):html+script;
     },
     prepare(cardFrame,html){
       frame=cardFrame;ready=false;
       const saved=html.match(/<script[^>]*id="letter-state"[^>]*>([\s\S]*?)<\/script>/);
-      let theme;try{theme=JSON.parse(saved[1]).design?.envelopeTheme;}catch{}
+      let design={};try{design=JSON.parse(saved[1]).design||{};}catch{}
+      const theme=design.envelopeTheme;
       window.GreetingEnvelopeThemes?.apply(wrap,seal,theme);
+      applyBackground({color:'#fff',image:'none',position:'center',size:'cover',repeat:'no-repeat'});
+      // Seed the saved image immediately, before the card runtime starts reporting.
+      if(design.background==='christmas-room'){
+        const assets=html.match(/<script[^>]*id="card-background-data"[^>]*>([\s\S]*?)<\/script>/);
+        try{applyBackground({color:'#352b20',image:'url("'+JSON.parse(assets[1]).room+'")',position:innerWidth<=680?'18% 50%':'50% 50%',size:'cover',repeat:'no-repeat'});}catch{}
+      }
       const data=html.match(/<script[^>]*id="card-data"[^>]*>([\s\S]*?)<\/script>/);
       let src='';try{src=JSON.parse(data[1]).cards[0].image||'';}catch{}
       const cover=document.getElementById('gift-cover');
