@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>一张寄给你的贺卡</title>
+  <link rel="icon" href="data:,">
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#f8f5ed;color:#3c483e;font-family:system-ui,sans-serif}
+    main{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:28px}
+    .envelope{width:min(100%,430px);text-align:center;padding:38px 24px;border:1px solid #d7cdb9;background:#fffdf7;box-shadow:0 16px 55px #4937200a}
+    .ornament{color:#a28045;font-size:28px}h1{font-family:Georgia,'Songti SC',SimSun,serif;font-size:28px;font-weight:400;letter-spacing:.08em}
+    p{font-size:14px;line-height:1.8;color:#73766d}form{display:flex;gap:8px;margin-top:24px}
+    input{min-width:0;flex:1;border:1px solid #d7cdb9;border-radius:5px;padding:12px;font:inherit;background:#fff}
+    button{border:0;border-radius:5px;padding:12px 16px;background:#3f5849;color:#fff;font:inherit;cursor:pointer}
+    button:focus-visible,input:focus-visible{outline:3px solid #c4a56b;outline-offset:3px}
+    #retry{margin-top:16px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+    [hidden]{display:none!important}
+  </style>
+<style id="gift-style">:root{--paper-texture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Original envelope presentation; card renderer stays in its isolated iframe. */
+#gift-wrap{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#fffdf8,#f2ede4 80%);perspective:1400px;color:#665441}
+#gift-wrap *{box-sizing:border-box}
+#gift-wrap:is(.gift-picture-background,.gift-dark-background) .gift-caption{color:#fff3df;text-shadow:0 1px 4px #000}
+#gift-wrap:is(.gift-picture-background,.gift-dark-background) #gift-skip{color:#fff3df;background:#30271fbb;border-radius:20px;padding:7px 12px}
+.gift-heading{position:absolute;top:max(24px,6vh);text-align:center;letter-spacing:.25em;font:12px Georgia,serif;color:#9b7d51}
+.gift-heading span{display:block;margin-top:12px;font:22px Georgia,'Songti SC',serif;letter-spacing:.15em;color:#67533d}
+.gift-stage{position:relative;width:min(66vw,330px,43vh);aspect-ratio:5/7;perspective:1200px;transform:translateY(12px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));transition:transform .3s ease;filter:drop-shadow(0 20px 22px #604b2926);animation:gift-float 6s ease-in-out infinite}
+@keyframes gift-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+#gift-wrap:not([data-phase=sealed]) .gift-stage{animation-play-state:paused}
+.gift-flap-face:not(.inside):after,.gift-bottom:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at var(--light-x,35%) var(--light-y,25%),#ffffff48,transparent 65%);pointer-events:none}
+.gift-envelope{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.22,.7,.2,1),opacity .7s}
+.gift-paper{background-color:#ece0cb;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E");}
+.gift-back{position:absolute;inset:0;border:1px solid #d4c4aa;box-shadow:inset 0 0 50px #a58a5b17;border-radius:3px;background-color:#e4d4b9}
+.gift-card{position:absolute;inset:5% 6%;background:#fff9ee;padding:3%;box-shadow:0 3px 8px #49311b33;transition:transform 1.4s cubic-bezier(.2,.65,.2,1),opacity .5s;transform:translateZ(1px);overflow:hidden}
+.gift-card img{width:100%;height:100%;object-fit:contain;display:block}
+.gift-side{display:none}
+.gift-side:before{content:'';position:absolute;inset:0;background:inherit;clip-path:polygon(0 0,54% 34%,0 100%)}
+.gift-side.right{transform:translateZ(3px) scaleX(-1)}
+.gift-side{background:none}.gift-side:before{background-color:#ebdfcb;background-image:var(--paper-texture)}
+.gift-bottom{position:absolute;inset:0;clip-path:polygon(0 0,50% 35%,100% 0,100% 100%,0 100%);background-color:#f1e6d3;transform:translateZ(4px)}
+.gift-bottom:after{content:'';position:absolute;bottom:8%;left:0;width:100%;text-align:center;color:#a38a64;letter-spacing:.28em;font-size:9px}
+.gift-flap{position:absolute;inset:0 0 65%;transform-origin:50% 0;transform-style:preserve-3d;transform:translateZ(6px);transition:transform 1.1s cubic-bezier(.3,.05,.2,1)}
+.gift-flap-face{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 8%,58% 95%,50% 100%,42% 95%,0 8%);backface-visibility:hidden;background-color:#f4ead8;box-shadow:inset 0 10px 45px #9f855b18}
+.gift-flap-face:not(.inside):before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 8 L42 94 L50 99 L58 94 L100 8' fill='none' stroke='%23b4a185' stroke-opacity='.5' stroke-width='.65'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
+.gift-flap-face.inside{transform:rotateY(180deg);background-color:#792d32;background-image:radial-gradient(#caa15d 1px,transparent 1.5px);background-size:21px 21px}
+#gift-seal{position:absolute;z-index:8;left:50%;top:35%;width:84px;height:84px;padding:0;margin:-42px;border:0;border-radius:45% 51% 46% 48%;background:radial-gradient(circle at var(--light-x,32%) var(--light-y,25%),#c94f43,#9c2926 55%,#6e1d22);box-shadow:inset 2px 3px 3px #ee99866b,inset -3px -3px 4px #54141c99,0 5px 7px #613e3b55;transform:translateZ(12px) rotate(-8deg);transition:transform .55s,opacity .45s;cursor:pointer;color:#efbe83}
+#gift-seal:before{content:'';position:absolute;inset:8px;border:2px solid #e4926866;border-radius:50%;box-shadow:inset 0 1px 3px #4f111999,0 1px 1px #f5ac7855}
+#gift-seal svg{width:40px;height:40px;filter:drop-shadow(0 1px 1px #4c0f15);position:relative}
+#gift-seal:hover{filter:brightness(1.12)}#gift-seal:focus-visible{outline:3px solid #b3925d;outline-offset:7px}#gift-seal:disabled{cursor:wait}
+.gift-caption{position:absolute;bottom:max(30px,6vh);text-align:center;font:13px/1.8 Georgia,'Songti SC',serif;color:#88755d;margin:0 20px}
+.gift-caption small{display:block;color:#ad9d86;font-size:10px;letter-spacing:.15em}
+#gift-skip{position:absolute;bottom:16px;right:18px;padding:8px;border:0;background:transparent;color:#8d806d;font-size:11px}
+#gift-replay{position:fixed;top:max(15px,env(safe-area-inset-top));left:15px;z-index:10;border:1px solid #d9cdb6;background:#fffdf5ed;color:#65553d;border-radius:24px;padding:10px 15px;font-size:12px;box-shadow:0 3px 12px #0001}
+#gift-wrap[data-phase=unseal] #gift-seal,#gift-wrap[data-phase=flap] #gift-seal,#gift-wrap[data-phase=extract] #gift-seal{transform:translate3d(12px,80px,45px) rotate(28deg);opacity:0;pointer-events:none}
+#gift-wrap[data-phase=flap] .gift-flap,#gift-wrap[data-phase=extract] .gift-flap{transform:translateZ(6px) rotateX(178deg)}
+#gift-wrap[data-phase=extract] .gift-card{transform:translate3d(0,-66%,8px) rotate(-3deg)}
+#gift-wrap[data-phase=extract] .gift-flap{transform:translateZ(-12px) rotateX(180deg)}
+#gift-wrap[data-phase=extract] .gift-envelope{transform:translateY(90px) scale(.85)}
+#gift-wrap.gift-leaving{opacity:0;transition:opacity .65s ease;pointer-events:none}
+@media(max-height:600px){.gift-heading{top:16px}.gift-heading span{font-size:17px;margin-top:4px}.gift-caption{bottom:17px}.gift-stage{width:min(53vw,39vh)}}
+@media(prefers-reduced-motion:reduce){#gift-wrap *,#gift-wrap{transition:none!important;animation:none!important}}
+
+/* Selected stationery theme travels with the saved letter design. */
+#gift-wrap[data-envelope-theme] .gift-bottom{background-color:var(--env-paper)}
+#gift-wrap[data-envelope-theme] .gift-back{background-color:var(--env-paper);border-color:var(--env-flap)}
+#gift-wrap[data-envelope-theme] .gift-flap-face:not(.inside){background-color:var(--env-flap)}
+#gift-wrap[data-envelope-theme] .gift-flap-face.inside{background-color:var(--env-dark)}
+#gift-wrap[data-envelope-theme] #gift-seal{color:var(--env-ink);background:radial-gradient(circle at var(--light-x,32%) var(--light-y,25%),var(--env-light),var(--env-wax) 58%,var(--env-dark));box-shadow:inset 2px 3px 3px #ffffff30,inset -3px -3px 4px #0004,0 5px 7px #37211955}
+#gift-wrap[data-envelope-theme] #gift-seal:before{border-color:var(--env-ink);opacity:.4;box-shadow:inset 0 1px 3px #0004}
+.gift-theme-ornament{position:absolute;inset:0;pointer-events:none;color:var(--env-foil);opacity:.85}
+.gift-theme-ornament svg{width:100%;height:100%;filter:drop-shadow(0 1px 0 #fff2)}
+#gift-wrap[data-envelope-theme=forest] .gift-bottom:before,#gift-wrap[data-envelope-theme=midnight] .gift-bottom:before{opacity:.28}
+#gift-wrap[data-envelope-theme=star-bear] .gift-bottom{background-image:var(--env-illustration);background-size:100% 100%;box-shadow:inset 0 0 0 1px #ffeab55e}
+#gift-wrap[data-envelope-theme=star-bear] .gift-bottom:before{opacity:.32}
+#gift-wrap[data-envelope-theme=star-bear] .gift-flap-face:not(.inside){background-image:linear-gradient(150deg,#284b9780,#091b5680),var(--env-illustration);background-size:cover,180% auto;background-position:center,left top}
+#gift-wrap[data-envelope-theme=star-bear] .gift-flap-face.inside{background-color:#132b63}
+#gift-wrap[data-envelope-theme=star-bear] .gift-flap{filter:drop-shadow(0 3px 3px #010c37aa)}
+#gift-wrap[data-sunflower] .gift-flap-face:not(.inside){background-image:linear-gradient(135deg,#4a837951,#4d879426),var(--env-illustration);background-size:cover,100% auto;background-position:center,center top}
+#gift-wrap[data-sunflower] .gift-flap-face.inside{background-color:#61918b}
+#gift-wrap[data-sunflower] .gift-flap{filter:drop-shadow(0 3px 3px #163e437a)}
+#gift-wrap[data-envelope-theme=pearl] .gift-bottom{background-image:linear-gradient(120deg,#ffffff44,transparent 45%,#e5d4f51a 70%,#ffffff55),var(--paper-texture)}
+
+/* Phone controls stay outside the artwork and browser gesture area. */
+@media(max-width:540px),(max-height:530px){
+  #gift-wrap[data-envelope-theme=star-bear] .gift-stage{width:min(73vw,340px,40vh);width:min(73vw,340px,40dvh);transform:rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
+  #gift-wrap[data-envelope-theme=star-bear] #gift-seal{width:clamp(58px,19vw,78px);height:auto;aspect-ratio:1;margin:0;translate:-50% -50%}
+  #gift-wrap[data-envelope-theme=star-bear] .gift-caption{bottom:max(14vh,calc(env(safe-area-inset-bottom) + 60px));font-size:14px;background:#02132b99;padding:4px 12px;border-radius:20px}
+  #gift-wrap[data-envelope-theme=star-bear] #gift-skip{bottom:max(12px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));min-height:40px;font-size:13px}
+  #gift-wrap[data-envelope-theme=star-bear] ~ #gift-replay{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:42px;height:42px;padding:0;font-size:0;background:#061b41aa;color:#fff1d2;border:1px solid #ffeac944}
+  #gift-wrap[data-envelope-theme=star-bear] ~ #gift-replay:after{content:'↶';font:22px system-ui}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #gift-wrap[data-envelope-theme=star-bear] .gift-caption{bottom:max(6px,env(safe-area-inset-bottom));font-size:12px}
+  #gift-wrap[data-envelope-theme=star-bear] #gift-seal{width:48px}
+  #gift-wrap[data-envelope-theme=star-bear] #gift-seal svg{width:26px;height:26px}
+}
+
+/* One stage carries the illustrated letter into the saved envelope. */
+#arrival,#arrival-sky,#arrival-dust,#arrival-letter{position:absolute;inset:0;pointer-events:none}
+#arrival{
+  overflow:hidden;background:radial-gradient(ellipse at 42% 36%,#fffaf0 8%,#f6e6ca 68%,#dfc8a7);
+  --sky:linear-gradient(145deg,#ead2b2,transparent 52%,#d5ae80);--ink:#765338;--glint:#b98436;
+  transition:opacity .64s ease
+}
+#arrival[data-scene=winter]{--sky:linear-gradient(150deg,#89a4b6,#e0e7e6 32%,#fff3d9 66%,#e5cfc0);--ink:#524136;--glint:#fff}
+#arrival[data-scene=meadow]{--sky:linear-gradient(155deg,#7fa9a2,#d1dfc5 36%,#fff0c3 73%,#edc985);--ink:#41533e;--glint:#f9ba37}
+#arrival[data-scene=stars]{--sky:radial-gradient(ellipse at 55% 72%,#4b658e,#203863 56%,#091933);--ink:#ffe6bb;--glint:#ffe09b}
+#arrival[data-scene=noel]{--sky:radial-gradient(ellipse at 48% 55%,#625137,#25251f 58%,#101418);--ink:#ffe4ad;--glint:#ffcf76}
+#arrival-sky::before{background:var(--sky);opacity:0;transition:opacity .72s}
+#arrival[data-scene] #arrival-sky::before{opacity:1}
+#arrival-sky::before,#arrival-sky::after{content:"";position:absolute;inset:0}
+#arrival-sky::after{background:linear-gradient(122deg,#fff3cf40 26%,#73522714 28% 30%,#fff6e72b 32% 62%,#6545260d 65%),var(--paper-texture);opacity:.72}
+#arrival:is([data-scene=stars],[data-scene=noel]) #arrival-sky::after{background:var(--paper-texture);opacity:.4}
+#arrival[data-scene=stars]::after{content:"";position:absolute;top:13%;left:65%;width:100px;height:2px;
+  background:linear-gradient(90deg,#ffefb5,transparent);border-radius:100%;box-shadow:-8px 0 9px #ffcf8466;
+  transform:rotate(-28deg);animation:meteor 5s .36s infinite both}
+#arrival-shade{position:absolute;inset:0;width:100%;height:100%;color:#543c23;opacity:.19;filter:blur(7px)}
+#arrival:is([data-scene=stars],[data-scene=noel]) #arrival-shade{opacity:0}
+#arrival-note{
+  position:absolute;top:calc(50% + min(35vw,172px,23vh));width:100%;text-align:center;
+  font:clamp(15px,4.3vw,19px)/2 Georgia,"Songti SC","STSong",SimSun,serif;
+  letter-spacing:.14em;color:var(--ink);transition:color .45s;animation:sky-in .6s .15s both
+}
+#arrival-note::before{content:"";display:block;width:92px;height:12px;margin:0 auto 14px;background:
+  linear-gradient(currentColor,currentColor) left center/35% 1px no-repeat,
+  linear-gradient(currentColor,currentColor) right center/35% 1px no-repeat,
+  radial-gradient(circle,currentColor 2px,transparent 2.5px);opacity:.55}
+#arrival-dust i{position:absolute;width:var(--size);height:var(--size);background:var(--glint);border-radius:50%;box-shadow:0 0 6px var(--glint);animation:mote 5s ease-in-out infinite alternate}
+#arrival[data-scene=winter] i{animation-name:flake}
+#arrival[data-scene=meadow] i{border-radius:90% 10%;height:10px;animation-name:petal}
+#arrival[data-scene=stars] i:nth-child(odd){transform:scale(2);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+#arrival-letter{border-radius:4px;background:linear-gradient(140deg,#fff9ec,#f5e3c5 70%,#ebd4ae);
+  box-shadow:inset 0 0 0 1px #ba945564,0 2px 3px #68431845,0 16px 22px -6px #5f361f47,0 36px 55px -18px #64462045;
+  transition:opacity .46s ease}
+#arrival-letter::after{content:"";position:absolute;inset:0;background:var(--paper-texture);mix-blend-mode:multiply}
+#arrival-letter svg{display:block;width:100%;height:100%}
+#arrival-wax{transform-origin:100px 98px;animation:seal-in .54s .46s cubic-bezier(.2,.8,.25,1.3) both}
+#arrival-glints{transform-origin:100px 98px;animation:glints 1.25s .62s both}
+#gift-wrap.delivering .gift-stage{top:0;transition:scale .68s cubic-bezier(.22,.67,.2,1),rotate .68s,top .68s,width .48s,transform .68s;
+  animation:fly-in .88s cubic-bezier(.18,.66,.23,1),gift-float 6s ease-in-out infinite}
+#gift-wrap.arriving .gift-stage{scale:.62;rotate:-6deg;top:-28px;filter:none}
+#gift-wrap.arriving .gift-envelope,#gift-wrap.arriving .gift-caption,#gift-wrap.arriving #gift-skip{visibility:hidden}
+/* WebKit can paint the reversed liner over a sealed flap during compositing. */
+#gift-wrap:is([data-phase=sealed],[data-phase=unseal]) .gift-flap-face.inside{visibility:hidden}
+#gift-wrap.delivering:not(.arriving) :is(#arrival,#arrival-letter){opacity:0}
+#gift-wrap.delivering:not(.arriving) .gift-envelope{animation:sky-in .43s ease both}
+#gift-wrap.delivering:not(.arriving) :is(.gift-caption,#gift-skip){animation:sky-in .35s .2s both}
+@keyframes sky-in{from{opacity:0}to{opacity:1}}
+@keyframes fly-in{from{transform:translate3d(-36%,-47%,-550px) rotate(-15deg);opacity:0}60%{opacity:1;transform:translate3d(4%,-3%,0) rotate(3deg)}}
+@keyframes seal-in{from{opacity:0;transform:scale(1.45) rotate(14deg)}to{opacity:1;transform:scale(1)}}
+@keyframes glints{0%{opacity:0;transform:scale(.45)}35%{opacity:1}100%{opacity:0;transform:scale(1.35)}}
+@keyframes mote{from{translate:-8px 16px;opacity:.15}to{translate:8px -24px;opacity:.95}}
+@keyframes meteor{0%{opacity:0;transform:rotate(-28deg) translateX(80%)}7%{opacity:1}23%,100%{opacity:0;transform:rotate(-28deg) translateX(-185%)}}
+@keyframes flake{from{translate:-12px -15vh;opacity:0}22%,76%{opacity:.95}to{translate:12px 15vh;opacity:0}}
+@keyframes petal{from{transform:translate(-10px,-9vh) rotate(-70deg);opacity:.18}to{transform:translate(10px,9vh) rotate(70deg);opacity:.9}}
+@media(max-height:460px){#arrival-note::before{margin-bottom:3px}}
+@media(prefers-reduced-motion:reduce){#arrival-glints,#arrival::after{display:none}#arrival-sky::before{transition:none}}
+
+/* Keep both the preview and the exported card on the same animation timeline. */
+#arrival-skip{position:absolute;z-index:4;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));
+  color:#fffdf1;background:#392d23a8;border:1px solid #fffae842;border-radius:22px;padding:10px 16px;
+  font:13px/1.5 system-ui;cursor:pointer;animation:sky-in .3s both}
+#arrival-skip:focus-visible{outline:3px solid #f4bd59;outline-offset:4px}
+#gift-wrap[data-arrival=desk] #arrival{background:#9d5b2d url("arrival-desk.webp") center 37%/cover no-repeat}
+#gift-wrap[data-arrival=desk] #arrival-skip{top:auto;bottom:max(16px,env(safe-area-inset-bottom))}
+@media(max-aspect-ratio:4/5){
+  #gift-wrap[data-arrival=desk] #arrival{background-image:url("arrival-mobile.webp");background-position:center}
+}
+#gift-wrap[data-arrival=desk] #arrival-sky::before{background:linear-gradient(120deg,#49281845,transparent 38%,#ffda8355 55%,#3c200841 84%);
+  animation:desk-light 6s ease-in-out infinite alternate}
+#gift-wrap[data-arrival=desk] #arrival-sky::after{background:radial-gradient(ellipse,transparent 35%,#2c100b55)}
+#gift-wrap[data-arrival=desk] #arrival-shade{color:#341c0a;opacity:.34;transform-origin:top left;animation:desk-breeze 5s ease-in-out infinite alternate}
+#gift-wrap[data-arrival=desk] #arrival-dust i{background:#ffe2a2;box-shadow:0 0 7px #ffc057;width:3px;height:3px;animation-name:mote;clip-path:none;transform:none}
+#gift-wrap[data-arrival=desk] #arrival::after,#gift-wrap[data-arrival=desk] #arrival-glints,#gift-wrap[data-arrival=desk] #arrival-note:not(.delayed){display:none}
+#gift-wrap[data-arrival=desk] #arrival-note.delayed{color:white;text-shadow:0 1px 5px #391908;top:80%}
+#gift-wrap[data-arrival=desk].arriving .gift-stage{scale:.78;rotate:-9deg;top:0;animation:desk-slide 1.26s cubic-bezier(.14,.62,.19,1) both}
+#gift-wrap[data-arrival=desk] #arrival-letter{
+  background:linear-gradient(125deg,#fff4d9,#f6dfb6 72%,#dcb98d);
+  box-shadow:1px 2px 1px #3f180d70,3px 6px 12px #471f1299,10px 18px 32px -10px #3c1b1270}
+#gift-wrap[data-arrival=desk] #arrival-letter::after{background:linear-gradient(121deg,#b37b4070,transparent 42%,#b3814240 75%,#8e5d3736),var(--paper-texture)}
+#gift-wrap[data-arrival=desk] #arrival-wax{animation:none}
+@keyframes desk-slide{
+  from{transform:translate3d(-85vw,35vh,0) rotate(-27deg)}
+  72%{transform:translate3d(3%,1%,0) rotate(2deg)}
+  to{transform:translateY(12px)}
+}
+@keyframes desk-light{from{transform:scale(1.15) translateX(-6%);opacity:.48}to{transform:scale(1.15) translateX(6%);opacity:1}}
+@keyframes desk-breeze{from{transform:scale(1.06) rotate(-3deg)}to{transform:scale(1.12) rotate(4deg)}}
+
+/* The paws sit over the top edge of the letter. Coordinates use the 320-unit SVG. */
+#arrival-letter #postman{display:none;position:absolute;left:-30%;top:-62.86%;width:160%;height:auto;overflow:visible;
+  pointer-events:none}
+#postman :is(.cat,.bear,.rabbit){display:none}
+[data-postman=cat] #postman{--cat-ear:inline;--fur-light:#ffe2a9;--fur:#f8b869;--fur-edge:#d58c4c}
+[data-postman=bear] #postman{--bear-ear:inline;--fur-light:#efbc7e;--fur:#c68654;--fur-edge:#9c5c39}
+[data-postman=rabbit] #postman{--rabbit-ear:inline;--fur-light:#fffefa;--fur:#ffefdd;--fur-edge:#eac29d}
+[data-postman=cat] #postman .cat,[data-postman=bear] #postman .bear,[data-postman=rabbit] #postman .rabbit{display:inline}
+#gift-wrap[data-arrival=courier].arriving .gift-stage{scale:.55;rotate:0deg;top:6vh;animation:post-step .92s ease-out both,gift-float 3.5s 1s infinite}
+#gift-wrap[data-arrival=courier] #arrival-note{top:calc(50% + min(31vw,162px,21vh) + 7vh)}
+#gift-wrap[data-arrival=courier][data-postman] #postman{display:block;animation:post-peek .72s cubic-bezier(.23,.72,.35,1.16) both}
+#gift-wrap[data-arrival=courier]:not(.arriving) #postman{animation:post-bye .28s ease-in both}
+#post-head{transform-origin:160px 170px;animation:post-nod 3.6s .76s ease-in-out infinite}
+#post-eyes{transform-origin:160px 120px;animation:post-blink 3.3s .67s linear infinite}
+#postman .left-ear{transform-origin:105px 73px;animation:post-ear 3s .71s ease infinite}
+#post-wave{transform-origin:229px 178px;animation:post-wave 1.45s 1.22s both}
+#post-rest{animation:post-paw 1.45s 1.22s both}
+@keyframes post-step{0%{transform:translate(-24%,45%) rotate(-9deg);opacity:0}55%{transform:translate(3%,-5%) rotate(3deg)}80%{transform:translate(-1%,6%) rotate(-1deg)}}
+@keyframes post-peek{0%{transform:translateY(38%) scale(.68);opacity:0}54%{opacity:1}100%{transform:none}}
+@keyframes post-bye{to{opacity:0;transform:translateY(25%) scale(.8)}}
+@keyframes post-nod{0%,80%,100%{transform:rotate(0)}25%,50%{transform:rotate(-5deg)}}
+@keyframes post-blink{0%,8%,100%{transform:scaleY(1)}4%{transform:scaleY(.08)}}
+@keyframes post-ear{0%,21%,100%{transform:rotate(0)}9%{transform:rotate(-11deg)}}
+@keyframes post-wave{
+  0%,100%{opacity:0;transform:rotate(72deg) scale(.48)}
+  14%,44%,75%{opacity:1;transform:rotate(16deg)}
+  30%,60%,88%{opacity:1;transform:rotate(-22deg)}
+}
+@keyframes post-paw{0%,100%{opacity:1}10%,92%{opacity:0}}
+@media(max-height:480px){
+  #gift-wrap[data-arrival=courier] #arrival-note::before{display:none}
+  #gift-wrap[data-arrival=courier] #arrival-note{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  #post-wave{display:none}
+  #arrival-sky::before{animation:none!important}
+}
+
+
+/* The miniature in the bear's paws becomes the real, interactive envelope. */
+#gift-wrap[data-star-delivery] .gift-stage{
+  animation:none;transition:none;transform:none;pointer-events:none;z-index:2;
+  filter:drop-shadow(0 8px 16px #0006);will-change:transform,opacity
+}
+#gift-wrap[data-star-delivery] :is(#gift-caption,#gift-skip){visibility:hidden}
+#gift-wrap[data-star-delivery] #arrival-skip{
+  z-index:5;top:auto;bottom:max(16px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));
+  color:#fff1d0;background:#071a43ad;border-color:#edd19a61;letter-spacing:.08em
+}
+#star-journey,#star-journey .vista,#star-journey .air,#star-journey .bear-walk,#star-journey canvas{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden
+}
+#star-journey{z-index:1;background:#051747;isolation:isolate}
+#star-journey .vista{background-position:center;background-size:cover;background-image:var(--hill)}
+#star-journey .air{background:linear-gradient(180deg,#02103012,transparent 50%,#010d3040)}
+#star-journey .bear-walk{
+  inset:auto 0 0 0;overflow:visible;width:100%;height:100%;
+  filter:drop-shadow(0 3px 4px #0003);transform-origin:50% 100%
+}
+#star-journey .bear-body{
+  position:absolute;bottom:0;left:50%;width:80.03%;height:100%;margin-left:-40.015%;
+  background:var(--steps) 0 0/200% 200% no-repeat;will-change:background-position
+}
+#star-journey .paw-shadow{
+  position:absolute;bottom:0;left:50%;width:61%;height:10%;margin-left:-30.5%;
+  background:radial-gradient(ellipse,#010618ab 6%,transparent 70%);border-radius:50%
+}
+#star-journey .warmth{
+  position:absolute;top:43%;left:50%;width:43%;aspect-ratio:1;transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,#ffdc7a8c,#ffa01430 44%,transparent);mix-blend-mode:screen;
+  animation:bear-light 1.9s ease-in-out infinite alternate
+}
+#star-journey .spark{position:absolute;z-index:1;top:0;left:0;width:44px;height:44px;margin:-22px;
+  background:radial-gradient(closest-side,#fff9ce,#ffb22b77 26%,transparent);filter:drop-shadow(0 0 4px #ffb33e)}
+#star-journey .spark::before{content:"";position:absolute;inset:4px;background:#fff4bd;
+  clip-path:polygon(50% 0,54% 40%,78% 23%,61% 46%,100% 50%,60% 54%,77% 77%,54% 60%,50% 100%,46% 60%,23% 77%,40% 54%,0 50%,40% 46%,23% 23%,46% 40%)}
+#star-journey .wish-line{
+  position:absolute;bottom:9%;width:100%;margin:0;text-align:center;letter-spacing:.14em;color:#ffe5ab;
+  text-shadow:0 2px 5px #000,0 1px 18px #051439;font:clamp(14px,4vw,20px)/1.55 Georgia,"Songti SC",serif
+}
+#gift-wrap[data-star-delivery] #gift-seal::after{
+  content:"";position:absolute;inset:-105%;pointer-events:none;opacity:var(--wax-shine,0);
+  background:radial-gradient(closest-side,#fffbd3 0%,#ffc24599 25%,#fd9a191a 65%,transparent)
+}
+#gift-wrap[data-star-delivery=desk] .vista{background-image:var(--desk);background-size:100% 100%}
+#gift-wrap[data-star-delivery=desk] .air{
+  background:radial-gradient(ellipse at 14% 11%,#ffd05d99 0%,#ff8e2433 12%,transparent 38%);
+  animation:bear-light 1s ease-in-out infinite alternate;mix-blend-mode:screen
+}
+@media(min-aspect-ratio:1){
+  #gift-wrap[data-star-delivery=desk] .vista{background-image:var(--wide-desk)}
+  #gift-wrap[data-star-delivery=desk] .air{background:radial-gradient(ellipse at 18% 23%,#ffc96c88,transparent 28%)}
+}
+@keyframes bear-light{0%{opacity:.45}30%{opacity:.78}48%{opacity:.6}100%{opacity:1}}
+@media(max-height:510px){#star-journey .wish-line{bottom:4%}}
+@media(prefers-reduced-motion:reduce){#star-journey *{animation:none!important}}
+</style>
+</head>
+<body>
+  <main id="welcome" hidden>
+    <section class="envelope">
+      <div class="ornament" aria-hidden="true">✧</div>
+      <h1>一张寄给你的贺卡</h1>
+      <p id="status" role="status" aria-live="polite">每一份心意，都值得慢慢打开。</p>
+      <form id="lookup" hidden>
+        <input id="code" aria-label="贺卡编号" placeholder="输入贺卡编号" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="32">
+        <button type="submit">打开</button>
+      </form>
+      <button id="retry" type="button" hidden>重新加载</button>
+    </section>
+  </main>
+<!-- gift-envelope:start -->
+<section id="gift-wrap" aria-label="收到一封信" data-phase="sealed" hidden>
+  <div class="gift-heading" hidden></div>
+  <div class="gift-stage"><div class="gift-envelope">
+    <div class="gift-back gift-paper"></div>
+    <div class="gift-card"><img id="gift-cover" alt="信封里的贺卡封面"></div>
+    <div class="gift-side gift-paper"></div><div class="gift-side right gift-paper"></div>
+    <div class="gift-bottom gift-paper"></div>
+    <div class="gift-flap"><div class="gift-flap-face gift-paper"></div><div class="gift-flap-face inside"></div></div>
+    <button id="gift-seal" type="button" aria-label="拆开火漆，打开贺卡" disabled>
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19M19 9l5 5 5-5M19 39l5-5 5 5M9 20l7-2-2-7M34 37l-2-7 7-2M9 28l7 2-2 7M34 11l-2 7 7 2"/></svg>
+    </button>
+  </div></div>
+  <p class="gift-caption" id="gift-caption" aria-live="polite">正在装好你的贺卡…</p>
+  <button id="gift-skip" type="button" disabled>直接看贺卡</button>
+</section>
+<button id="gift-replay" type="button" hidden>↶ 再拆一次信</button>
+<template id="arrival-art">
+  <button type="button" id="arrival-skip" hidden>跳过开场</button>
+  <div id="arrival">
+    <div id="arrival-sky"></div>
+    <svg id="arrival-shade" aria-hidden="true" viewBox="0 0 390 780" preserveAspectRatio="xMidYMid slice">
+      <g id="bough" fill="currentColor">
+        <path d="M-12 269Q33 140 173 24Q37 153 -12 291"/>
+        <path id="leaf" d="M0 0Q-32 -27 -17 -80Q15 -43 0 0"/>
+        <use href="#leaf" transform="translate(23 202) rotate(-22)"/>
+        <use href="#leaf" transform="translate(51 161) rotate(81) scale(1.2)"/>
+        <use href="#leaf" transform="translate(74 129) rotate(5) scale(1.3)"/>
+        <use href="#leaf" transform="translate(107 91) rotate(89) scale(.82)"/>
+        <use href="#leaf" transform="translate(141 54) rotate(30)"/>
+        <use href="#leaf" transform="translate(157 39) rotate(78)"/>
+      </g>
+      <use href="#bough" transform="translate(398 820) rotate(180)"/>
+    </svg>
+    <div id="arrival-dust" aria-hidden="true"></div>
+    <div id="arrival-note" role="status">有人，给你寄来了一份心意。</div>
+  </div>
+  <div id="arrival-letter" aria-hidden="true">
+    <svg viewBox="0 0 200 280" fill="none">
+      <defs>
+        <linearGradient id="fold" x2=".65" y2="1">
+          <stop stop-color="#fffdf4"/><stop offset="1" stop-color="#f4e2c2"/>
+        </linearGradient>
+        <linearGradient id="gilt" x2=".9" y2=".3">
+          <stop stop-color="#976731"/><stop offset=".47" stop-color="#e2b665"/><stop offset="1" stop-color="#a97337"/>
+        </linearGradient>
+        <radialGradient id="wax" cx=".32" cy=".2" r=".86">
+          <stop stop-color="#dd7860"/><stop offset=".48" stop-color="#b43733"/><stop offset=".88" stop-color="#862027"/><stop offset="1" stop-color="#58161a"/>
+        </radialGradient>
+        <path id="star" d="M0 -6Q.6 -.5 5 0Q.6 .5 0 6Q-.6 .5 -5 0Q-.6 -.5 0 -6" fill="currentColor"/>
+        <path id="pine" d="M0 0V-36M-3 -29L0 -35L3 -29M-5 -23L0 -32L5 -23M-7 -16L0 -28L7 -16M-8 -10L0 -22L8 -10M-10 -5L0 -17L10 -5" stroke-linejoin="round"/>
+      </defs>
+      <g stroke="url(#gilt)" stroke-width=".8">
+        <rect x="7" y="7" width="186" height="266" rx="1"/>
+        <path d="M7 252Q32 223 58 242T110 246T155 242T193 249M7 257Q28 239 60 251L100 265Q123 256 144 261Q169 270 193 255"/>
+        <path d="M8 260Q38 242 82 263T168 265L193 260M34 233L71 202L90 217L123 183L173 235M65 239L90 217M104 203L118 197L123 203L130 198L148 222M52 220L68 212L71 216L78 208"/>
+        <path d="M7 246Q48 241 89 256T193 247M7 266Q28 251 62 263T120 272"/>
+      </g>
+      <g stroke="#a2763c" stroke-width="1.1" stroke-linecap="round">
+        <use href="#pine" transform="translate(26 246) scale(1.1)"/><use href="#pine" transform="translate(41 247) scale(.72)"/>
+        <use href="#pine" transform="translate(16 248) scale(.53)"/><use href="#pine" transform="translate(160 247) scale(.8)"/>
+        <use href="#pine" transform="translate(176 247) scale(1.28)"/><use href="#pine" transform="translate(147 248) scale(.55)"/>
+      </g>
+      <path fill="url(#gilt)" d="M92 161a17 17 0 1 0 15 27a16 16 0 0 1-15-27"/>
+      <g color="#bb873c">
+        <use href="#star" x="71" y="157"/><use href="#star" x="118" y="151"/><use href="#star" x="147" y="177"/>
+        <use href="#star" x="48" y="186"/><use href="#star" x="101" y="170"/>
+        <path fill="currentColor" d="M89 143h2v2h-2zM54 162h2v2h-2zM134 164h2v2h-2zM61 193h2v2h-2zM166 156h2v2h-2z"/>
+      </g>
+      <path fill="#815325" opacity=".21" d="M0 6H200V13L111 100Q100 108 89 100L0 13Z"/>
+      <path fill="url(#fold)" stroke="#d9bc91" stroke-width=".65" d="M0 1H200V9L111 95Q100 103 89 95L0 9Z"/>
+      <path stroke="url(#gilt)" d="M7 7H193L100 95Z"/>
+      <g color="#b68b46">
+        <use href="#star" transform="translate(100 37) scale(1.55)"/>
+        <use href="#star" x="80" y="33"/><use href="#star" x="120" y="33"/>
+        <path stroke="currentColor" d="M60 25Q100 60 140 25M100 52v9" stroke-width=".65"/>
+      </g>
+      <g id="arrival-wax">
+        <path id="wax-edge" fill="url(#wax)" style="filter:drop-shadow(1px 4px 2px #62202066)" d="M99 68Q111 66 118 74Q130 78 129 91Q134 101 127 111Q125 123 112 126Q102 133 91 127Q78 127 74 114Q65 107 70 94Q68 82 81 76Q87 67 99 68"/>
+        <circle cx="100" cy="98" r="24" stroke="#661419" stroke-width="2"/>
+        <circle cx="100" cy="99" r="24" stroke="#eb9e73"/>
+        <circle cx="100" cy="98" r="21" stroke="#ffd384" stroke-width=".8" stroke-dasharray="1 2.5"/>
+        <path d="M100 80L103 95L117 98L103 101L100 116L97 101L83 98L97 95Z" fill="#ffd887"/>
+        <path d="M90 88L110 108M110 88L90 108" stroke="#ffe3a1" stroke-width="1.5"/>
+      </g>
+      <g id="arrival-glints" color="#ffcd63">
+        <use href="#star" x="62" y="73"/><use href="#star" x="129" y="61"/><use href="#star" x="150" y="103"/>
+        <use href="#star" x="118" y="138"/><use href="#star" x="63" y="133"/><use href="#star" x="48" y="102"/>
+      </g>
+    </svg>
+    <svg id="postman" viewBox="0 0 320 232" fill="none" stroke="#663d2b" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+      <defs>
+        <radialGradient id="fur" cx=".38" cy=".23" r=".83">
+          <stop stop-color="var(--fur-light)"/><stop offset=".8" stop-color="var(--fur)"/><stop offset="1" stop-color="var(--fur-edge)"/>
+        </radialGradient>
+        <linearGradient id="post-cap" x2=".3" y2="1">
+          <stop stop-color="#418d92"/><stop offset="1" stop-color="#164658"/>
+        </linearGradient>
+        <g id="post-ear">
+          <g style="display:var(--cat-ear,none)">
+            <path fill="url(#fur)" d="M83 98Q67 21 86 24Q109 28 134 63Z"/>
+            <path fill="#ee9284" stroke="none" d="M90 78Q81 31 91 37Q110 47 117 61Z"/>
+          </g>
+          <g style="display:var(--bear-ear,none)">
+            <circle cx="94" cy="65" r="31" fill="url(#fur)"/>
+            <circle cx="95" cy="66" r="19" fill="#864a38" stroke="#e6915f"/>
+          </g>
+          <g style="display:var(--rabbit-ear,none)">
+            <path fill="url(#fur)" d="M98 89C60 61 41 -20 72 -24C101 -29 123 42 126 71Z"/>
+            <path fill="#fcafaa" stroke="none" d="M102 70C84 52 55 -7 74 -12C90 -15 108 44 113 64Z"/>
+          </g>
+        </g>
+        <g id="post-eye">
+          <ellipse cx="124" cy="120" rx="9" ry="12" fill="#372524" stroke="none"/>
+          <circle cx="121" cy="116" r="3.6" fill="white" stroke="none"/>
+          <circle cx="127" cy="125" r="1.8" fill="#e6b678" stroke="none"/>
+        </g>
+        <g id="post-paw">
+          <path d="M-23 5Q-26 -17 -7 -19Q16 -23 23 -5C31 16 10 26 -6 22Q-22 23 -23 5Z" fill="url(#fur)"/>
+          <path d="M-9 21L-10 13M5 22L6 15" stroke-width="2"/>
+        </g>
+      </defs>
+      <g id="post-head">
+        <use href="#post-ear" class="left-ear"/>
+        <g transform="translate(320 0) scale(-1 1)"><use href="#post-ear" class="left-ear"/></g>
+        <path fill="url(#fur)" d="M73 118Q69 52 148 50Q227 44 245 105C265 156 222 181 160 181C97 181 57 157 73 118Z"/>
+        <g class="cat" fill="#c46f33" stroke="none">
+          <path d="M73 106Q99 109 98 114Q93 120 72 116M72 123Q99 124 96 130L72 135M247 108Q222 109 222 114L249 118M249 124Q221 125 224 131L249 136"/>
+          <path fill="#fff4d9" d="M83 154Q94 132 120 134Q150 139 153 112Q160 94 167 113Q171 137 201 134Q228 133 237 154Q218 179 159 179Q107 179 83 154"/>
+        </g>
+        <ellipse class="bear" cx="160" cy="144" rx="35" ry="27" fill="#ffe6bc" stroke="none"/>
+        <g fill="#fa8279" stroke="none" opacity=".73">
+          <ellipse cx="105" cy="140" rx="15" ry="8"/><ellipse cx="215" cy="140" rx="15" ry="8"/>
+        </g>
+        <g id="post-eyes"><use href="#post-eye"/><use href="#post-eye" x="72"/></g>
+        <g class="cat" stroke-width="2.5">
+          <path d="M88 135L52 128M88 145L55 151M232 135L268 128M232 145L265 151"/>
+        </g>
+        <path d="M151 135C148 126 173 126 169 135L160 142Z" fill="#57332d" stroke-width="1.5"/>
+        <path d="M160 140V145Q151 157 144 147M160 145Q170 157 176 147"/>
+        <g transform="rotate(-8 160 68)" stroke="#263a42">
+          <path d="M97 69C51 37 111 14 157 14C207 13 259 41 219 68L211 82L104 77Z" fill="url(#post-cap)"/>
+          <path d="M99 63Q151 51 220 64L216 78Q151 69 104 78Z" fill="#ecac4d"/>
+          <path d="M103 76Q160 67 217 76C212 93 108 97 103 76Z" fill="#173645"/>
+          <circle cx="160" cy="49" r="21" fill="#fac65c" stroke="#674728"/>
+          <path fill="#fff7d5" stroke-width="2" d="M147 40H173V58H147ZM147 40L160 51L173 40"/>
+          <path stroke="#9fd7cc" stroke-width="2" d="M95 44Q103 33 121 30"/>
+        </g>
+        <path fill="#b43733" d="M102 172Q160 180 218 171L219 181Q160 194 101 180Z"/>
+      </g>
+      <use href="#post-paw" x="95" y="183"/>
+      <g id="post-wave">
+        <path d="M222 177Q221 142 249 138Q271 156 240 185Z" fill="var(--fur)"/>
+        <use href="#post-paw" x="250" y="138"/>
+        <g fill="#e89785" stroke="none">
+          <ellipse cx="250" cy="144" rx="10" ry="8"/><circle cx="238" cy="134" r="4"/><circle cx="249" cy="130" r="4"/><circle cx="261" cy="134" r="4"/>
+        </g>
+      </g>
+      <use id="post-rest" href="#post-paw" x="225" y="183"/>
+    </svg>
+  </div>
+</template>
+<!-- gift-envelope:end -->
+
+<script id="gift-script">function installCardOpeningSound(){
+  if(window.__cardOpeningSoundInstalled)return;
+  window.__cardOpeningSoundInstalled=true;
+  // BookFlip13.wav, Voltiment555 (CC0), trimmed, filtered and faded for a single turn.
+  // https://opengameart.org/content/book-flip-sounds
+  const recording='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qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoC9UxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVX/85TEHgBoBAAAeAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
+  let ctx,decoded,playing,sequence=0;
+  function unlock(){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      if(!ctx){
+        ctx=new AC();
+        const bytes=Uint8Array.from(atob(recording),c=>c.charCodeAt(0));
+        decoded=ctx.decodeAudioData(bytes.buffer).catch(()=>null);
+      }
+      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    }catch{} // An unsupported audio format must never block the card.
+  }
+  function stop(){
+    sequence++;
+    if(!playing)return;
+    const {source,gain}=playing,now=ctx.currentTime;
+    gain.gain.setTargetAtTime(0,now,.008);
+    source.stop(now+.04);
+    playing=null;
+  }
+  async function rustle(){
+    stop();
+    const turn=sequence;
+    unlock();
+    if(!ctx||!decoded)return;
+    try{
+      const [buffer]=await Promise.all([decoded,ctx.resume()]);
+      if(!buffer||turn!==sequence||ctx.state!=='running')return;
+      const source=ctx.createBufferSource(),gain=ctx.createGain();
+      source.buffer=buffer;
+      source.connect(gain).connect(ctx.destination);
+      playing={source,gain};
+      source.onended=()=>{
+        if(playing?.source===source)playing=null;
+        source.disconnect();gain.disconnect();
+      };
+      source.start();
+    }catch{} // Playback is optional when the browser blocks audio.
+  }
+  // Audio is unlocked by a gesture, but only a real closed -> open transition plays it.
+  document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
+  document.addEventListener('keydown',unlock,{capture:true});
+  const previous=new WeakMap();
+  function scan(){
+    document.querySelectorAll('[data-act="open"],#toggle[aria-expanded]').forEach(button=>{
+      const opened=button.getAttribute(button.hasAttribute('data-act')?'aria-pressed':'aria-expanded')==='true';
+      if(previous.has(button)&&previous.get(button)!==opened){
+        if(opened)rustle();
+        else stop();
+      }
+      previous.set(button,opened);
+    });
+  }
+  scan();new MutationObserver(scan).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','aria-expanded']});
+}
+
+// Shared palette and artwork for editor thumbnails and recipient envelopes.
+window.GreetingEnvelopeThemes=(()=>{
+  const icons={
+    sunflower:'<circle cx="24" cy="24" r="7"/>'+Array.from({length:14},(_,i)=>
+      '<path transform="rotate('+i*360/14+' 24 24)" d="M24 16Q19 11 24 4Q29 11 24 16Z"/>').join('')+
+      '<path d="M21 22h.3M26 21h.3M24 25h.3M28 25h.3M21 27h.3" stroke-width="2"/>',
+    snow:'<path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19M19 9l5 5 5-5M19 39l5-5 5 5M9 20l7-2-2-7M34 37l-2-7 7-2M9 28l7 2-2 7M34 11l-2 7 7 2"/>',
+    leaf:'<path d="M15 40Q24 25 32 9M24 28Q9 31 9 20Q20 17 24 28ZM28 20Q39 22 40 12Q30 9 28 20ZM20 34Q33 37 35 28Q25 24 20 34ZM30 14Q19 12 22 5Q30 4 30 14Z"/>',
+    pine:'<path d="M23 41L27 7M26 12L16 9M26 16L12 13M25 20L10 18M25 24L11 23M24 28L14 29M27 12L34 7M26 17L38 11M26 21L40 17M25 25L39 23M24 30L36 29"/><ellipse cx="29" cy="35" rx="7" ry="9"/><path d="M23 31l11 7M23 36l8 6M26 27l9 6M34 30l-11 8M35 35l-7 7"/>',
+    moon:'<path d="M24 6a17 17 0 1 0 12 28A15 15 0 0 1 24 6Z"/><path d="M35 7v12M29 13h12M38 27v7M34.5 30.5h7"/><circle cx="23" cy="29" r="1"/>',
+    rose:'<path d="M24 43V28M24 36Q10 36 9 27Q20 26 24 36ZM24 40Q37 41 40 31Q29 30 24 40ZM16 12Q17 3 25 7Q34 3 36 13Q42 21 30 27Q20 33 13 24Q5 18 16 12Z"/><path d="M16 12Q23 7 30 13Q33 20 25 24Q18 22 15 17Q20 12 26 15Q28 20 23 20M13 24Q11 16 16 12M36 13Q37 22 30 27"/>',
+    floral:'<path d="M24 42V9M24 32L12 23M24 25L36 16M24 18L17 10M24 37L36 29M14 25Q6 25 8 18Q16 17 14 25ZM34 18Q42 17 40 10Q32 11 34 18ZM18 12Q12 8 16 4Q22 6 18 12Z"/><circle cx="33" cy="31" r="3"/><circle cx="38" cy="26" r="3"/><circle cx="19" cy="31" r="3"/>'
+  };
+  const options=[
+    {id:'vintage',name:'复古酒红',desc:'奶油纸 · 酒红花枝火漆',paper:'#eee0c8',flap:'#f6ead5',wax:'#852d33',light:'#bc6562',dark:'#53171e',ink:'#d7a77c',foil:'#ac8445',icon:'floral',decor:'botanical'},
+    {id:'forest',name:'森林墨绿',desc:'墨绿棉纸 · 金色松枝火漆',paper:'#193c31',flap:'#244b3b',wax:'#ad7d3c',light:'#dfbd77',dark:'#74511f',ink:'#f7d89b',foil:'#be985c',icon:'pine'},
+    {id:'midnight',name:'午夜星蓝',desc:'深蓝纸 · 银色星月火漆',paper:'#233248',flap:'#2a3c53',wax:'#8c9195',light:'#d9d8d0',dark:'#525963',ink:'#f5efe0',foil:'#c8c8c0',icon:'moon',decor:'stars'},
+    {id:'rose',name:'玫瑰来信',desc:'雾粉纸 · 玫瑰火漆',paper:'#d9a4a1',flap:'#e6b7b3',wax:'#9e514e',light:'#cd8a80',dark:'#723638',ink:'#edbdad',foil:'#b17d70',icon:'rose'},
+    {id:'kraft',name:'牛皮手作',desc:'牛皮纸 · 墨绿叶纹火漆',paper:'#bd946a',flap:'#d1ab80',wax:'#2b4a38',light:'#627a52',dark:'#152b20',ink:'#b3bd8d',foil:'#94764c',icon:'leaf'},
+    {id:'pearl',name:'珍珠极简',desc:'珠光白纸 · 白色雪花火漆',paper:'#f1ece1',flap:'#fffaf0',wax:'#ded3bc',light:'#fff9e9',dark:'#b9aa8f',ink:'#fffdf4',foil:'#c4b495',icon:'snow'}
+  ];
+  // Only cards carrying this illustration offer the matching envelope.
+  function useIllustration(art){
+    const image=art?.starEnvelope;
+    if(typeof image!=='string'||image.length>2097152||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(image))return;
+    const preset=art['sunflowers-inside'] ? {
+      id:'star-bear',name:'睡莲池来信',desc:'花船 · 蜜金向日葵火漆',paper:'#accfc1',flap:'#8cbab1',
+      wax:'#d88e22',light:'#ffe18b',dark:'#89420c',ink:'#fff4bf',foil:'#fae498',icon:'sunflower',image
+    } : {id:'star-bear',name:'星夜邮笺',desc:'山间灯火 · 金色星月火漆',paper:'#122c68',flap:'#153784',wax:'#d89a38',light:'#ffeb9c',dark:'#88501c',ink:'#fff1b2',foil:'#ffda83',icon:'moon',decor:'stars',image};
+    const index=options.findIndex(item=>item.id===preset.id);
+    if(index<0)options.unshift(preset);else options[index]=preset;
+  }
+  function find(id){return options.find(t=>t.id===id);}
+  function icon(t){return '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">'+icons[t.icon]+'</svg>';}
+  function decor(t){
+    if(t.decor==='stars')return '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><g fill="currentColor"><path d="M100 12l2 9 9 2-9 2-2 9-2-9-9-2 9-2ZM62 24l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5ZM139 24l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/><circle cx="36" cy="15" r="1"/><circle cx="79" cy="12" r="1"/><circle cx="122" cy="14" r="1"/><circle cx="159" cy="16" r="1"/><circle cx="86" cy="42" r="1"/><circle cx="118" cy="40" r="1"/></g></svg>';
+    if(t.decor==='botanical')return '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M30 10Q36 28 75 43M35 20l-9-3m13 9-4-12m12 18-11-2m20 7-2-11m10 15-2-9M170 10Q164 28 125 43M165 20l9-3m-13 9 4-12m-12 18 11-2m-20 7 2-11m-10 15 2-9M100 9v25M89 21h22M93 14l14 14m0-14-14 14"/></g></svg>';
+    return '';
+  }
+  function apply(wrap,seal,id){
+    const t=find(id);if(!t)return false;
+    wrap.dataset.envelopeTheme=t.id;
+    wrap.toggleAttribute('data-sunflower',t.icon==='sunflower');
+    wrap.style.setProperty('--env-illustration',t.image?'url("'+t.image+'")':'none');
+    for(const key of ['paper','flap','wax','light','dark','ink','foil'])wrap.style.setProperty('--env-'+key,t[key]);
+    seal.innerHTML=icon(t);
+    const face=wrap.querySelector('.gift-flap-face:not(.inside)');
+    let ornament=face.querySelector('.gift-theme-ornament');
+    if(!ornament){ornament=document.createElement('span');ornament.className='gift-theme-ornament';face.append(ornament);}
+    ornament.innerHTML=decor(t);return true;
+  }
+  function thumbnail(t){return '<span class="le-envelope-mini" style="--mini-paper:'+t.paper+';--mini-flap:'+t.flap+';--mini-wax:'+t.wax+';--mini-light:'+t.light+';--mini-ink:'+t.ink+';--mini-foil:'+t.foil+'"><i class="le-envelope-flap">'+decor(t)+'</i><i class="le-envelope-seal">'+icon(t)+'</i></span>';}
+  return {options,find,apply,thumbnail,useIllustration};
+})();
+
+// Runs inside the sandbox: report the actual card backdrop without exposing its DOM.
+function installEnvelopeBackgroundSync(){
+  if(window.__envelopeBackgroundSync || window.parent===window)return;
+  window.__envelopeBackgroundSync=true;
+  let queued=false,last='';
+  function report(){
+    queued=false;
+    const surface=document.querySelector('.gc, #scene, #root > main')||document.body;
+    if(!surface)return;
+    const style=getComputedStyle(surface);
+    let color=style.backgroundColor;
+    if(color==='rgba(0, 0, 0, 0)' || color==='transparent')color=getComputedStyle(document.body).backgroundColor;
+    if(color==='rgba(0, 0, 0, 0)' || color==='transparent')color='#fff';
+    const background={color,image:style.backgroundImage,position:style.backgroundPosition,size:style.backgroundSize,repeat:style.backgroundRepeat};
+    const key=JSON.stringify(background);if(key===last)return;last=key;
+    parent.postMessage({type:'greeting-card-background',background},'*');
+  }
+  function schedule(){if(!queued){queued=true;requestAnimationFrame(report);}}
+  const selector='.gc, #scene, #root > main';
+  new MutationObserver(records=>{
+    const relevant=records.some(record=>record.type==='attributes'
+      ? record.target===document.body || record.target.matches(selector)
+      : [...record.addedNodes].some(node=>node.nodeType===1 && (node.matches(selector)||node.querySelector(selector))));
+    if(relevant)schedule();
+  }).observe(document.body,{attributes:true,attributeFilter:['style','class','data-card-background'],childList:true,subtree:true});
+  window.addEventListener('resize',schedule);
+  window.addEventListener('load',schedule);
+  schedule();
+}
+
+// Original, reusable envelope stage. No access to recipient iframe DOM is needed.
+const GiftEnvelope = (() => {
+  const wrap=document.getElementById('gift-wrap');
+  const seal=document.getElementById('gift-seal');
+  const skip=document.getElementById('gift-skip');
+  const replay=document.getElementById('gift-replay');
+  const caption=document.getElementById('gift-caption');
+  let frame, busy=false, ready=false, run=0;
+  function applyBackground(background){
+    if(!background || typeof background!=='object')return;
+    const properties={color:'backgroundColor',image:'backgroundImage',position:'backgroundPosition',size:'backgroundSize',repeat:'backgroundRepeat'};
+    for(const [key,property] of Object.entries(properties)){
+      const value=background[key];
+      if(typeof value!=='string'||value.length>2097152)continue;
+      // Backgrounds may contain our embedded image or CSS gradients, never remote URLs.
+      if(key==='image' && /url\(/i.test(value) && !/^url\("data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+"\)$/i.test(value))continue;
+      wrap.style[property]=value;
+    }
+    wrap.classList.toggle('gift-picture-background',wrap.style.backgroundImage.includes('url('));
+    const channels=getComputedStyle(wrap).backgroundColor.match(/[\d.]+/g);
+    const dark=channels && (+channels[0]*.2126 + +channels[1]*.7152 + +channels[2]*.0722)<125;
+    wrap.classList.toggle('gift-dark-background',!!dark);
+  }
+  window.addEventListener('message',event=>{
+    if(event.source!==frame?.contentWindow || event.data?.type!=='greeting-card-background')return;
+    applyBackground(event.data.background);
+  });
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  function level(){wrap.style.setProperty('--tilt-x','0deg');wrap.style.setProperty('--tilt-y','0deg');}
+  wrap.addEventListener('pointermove',event=>{
+    if(busy||motion.matches)return;
+    const bounds=wrap.getBoundingClientRect();
+    const x=Math.max(-1,Math.min(1,(event.clientX-bounds.left)/bounds.width*2-1));
+    const y=Math.max(-1,Math.min(1,(event.clientY-bounds.top)/bounds.height*2-1));
+    wrap.style.setProperty('--tilt-x',(-y*4).toFixed(2)+'deg');wrap.style.setProperty('--tilt-y',(x*6).toFixed(2)+'deg');
+    wrap.style.setProperty('--light-x',(50+x*28)+'%');wrap.style.setProperty('--light-y',(35+y*22)+'%');
+  },{passive:true});
+  wrap.addEventListener('pointerleave',level);wrap.addEventListener('pointerup',event=>{if(event.pointerType!=='mouse')level();});
+  function finish(){
+    ++run;busy=false;wrap.hidden=true;wrap.classList.remove('gift-leaving');
+    frame.style.opacity='1';frame.style.pointerEvents='auto';frame.inert=false;
+    frame.removeAttribute('aria-hidden');frame.tabIndex=0;replay.hidden=false;frame.focus();
+  }
+  async function open(){
+    if(!ready||busy)return;busy=true;level();const token=++run;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+    seal.disabled=true;caption.textContent='封存的心意，正在慢慢打开…';
+    for(const [phase,ms] of [['unseal',520],['flap',1100],['extract',1550]]){
+      wrap.dataset.phase=phase;await pause(ms);if(token!==run)return;
+    }
+    frame.style.opacity='1';wrap.classList.add('gift-leaving');
+    await pause(650);if(token===run)finish();
+  }
+  function reset(){
+    ++run;busy=false;wrap.hidden=false;wrap.dataset.phase='sealed';wrap.classList.remove('gift-leaving');
+    replay.hidden=true;frame.style.opacity='0';frame.style.pointerEvents='none';
+    frame.inert=true;frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
+    seal.disabled=!ready;skip.disabled=!ready;
+    caption.textContent=ready?'点一下火漆，拆开这封信':'正在装好你的贺卡…';
+  }
+  seal.addEventListener('click',open);
+  skip.addEventListener('click',()=>{if(ready)finish();});
+  replay.addEventListener('click',()=>{
+    frame?.contentWindow?.postMessage('greeting:replay','*');
+    reset();seal.focus();
+  });
+  return {
+    withOpeningSound(html){
+      // The viewer owns playback, even when an older export embeds a previous sound.
+      html=html.replace(/^installCardOpeningSound\(\);[ \t]*$/m,'');
+      const script='<scr'+'ipt>('+installCardOpeningSound.toString()+')();('+installEnvelopeBackgroundSync.toString()+')();</scr'+'ipt>';
+      const end=html.toLowerCase().lastIndexOf('</body>');
+      return end>=0?html.slice(0,end)+script+html.slice(end):html+script;
+    },
+    prepare(cardFrame,html){
+      frame=cardFrame;ready=false;
+      const saved=html.match(/<script[^>]*id="letter-state"[^>]*>([\s\S]*?)<\/script>/);
+      let design={};try{design=JSON.parse(saved[1]).design||{};}catch{}
+      const theme=design.envelopeTheme;
+      if(theme==='star-bear'){
+        const art=html.match(/<script[^>]*id="le-set-art"[^>]*>([\s\S]*?)<\/script>/);
+        if(art)try{window.GreetingEnvelopeThemes?.useIllustration(JSON.parse(art[1]));}catch{}
+      }
+      window.GreetingEnvelopeThemes?.apply(wrap,seal,theme);
+      applyBackground({color:'#fff',image:'none',position:'center',size:'cover',repeat:'no-repeat'});
+      // Seed the saved image immediately, before the card runtime starts reporting.
+      if(design.background==='christmas-room'){
+        const assets=html.match(/<script[^>]*id="card-background-data"[^>]*>([\s\S]*?)<\/script>/);
+        try{applyBackground({color:'#352b20',image:'url("'+JSON.parse(assets[1]).room+'")',position:innerWidth<=680?'18% 50%':'50% 50%',size:'cover',repeat:'no-repeat'});}catch{}
+      }
+      const data=html.match(/<script[^>]*id="card-data"[^>]*>([\s\S]*?)<\/script>/);
+      let card={};try{card=JSON.parse(data[1]).cards[0]||{};}catch{}
+      const src=card.image||'';
+      const cover=document.getElementById('gift-cover');
+      if(/^data:image\/(png|jpe?g|webp);base64,/i.test(src)){cover.src=src;cover.hidden=false;}else{cover.removeAttribute('src');cover.hidden=true;}
+      frame.hidden=false;reset();
+      return {style:design.arrivalStyle, name:card.name};
+    },
+    loaded(){ready=true;seal.disabled=false;skip.disabled=false;caption.textContent='点一下火漆，拆开这封信';},
+    cancel(){++run;ready=false;busy=false;wrap.hidden=true;replay.hidden=true;}
+  };
+})();
+
+// Shared by editor previews, standalone downloads and the short-link viewer.
+function startArrival(hint) {
+  const wrap = document.getElementById('gift-wrap');
+  const art = document.getElementById('arrival-art').content;
+  const arrival = art.getElementById('arrival');
+  const letter = art.getElementById('arrival-letter');
+  const dust = art.getElementById('arrival-dust');
+  const note = art.getElementById('arrival-note');
+  const skip = art.getElementById('arrival-skip');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const durations = {paper:1250, desk:2200, courier:3150};
+  let until = 0, timer, finished = false, delayed = false;
+  for (let i = 0; i < 36; i++) {
+    const dot = document.createElement('i');
+    dot.style.cssText = `left:${(i * 63) % 101}%;top:${(i * 23) % 97}%;--size:${2+i%4}px;animation-delay:-${i * .71}s;animation-duration:${4 + i % 5}s`;
+    dust.append(dot);
+  }
+  function choose(value) {
+    const style = Object.prototype.hasOwnProperty.call(durations, value) ? value : 'paper';
+    if (wrap.dataset.arrival === style) return;
+    wrap.dataset.arrival = style;
+    until = performance.now() + durations[style];
+  }
+  function scene(name) {
+    const sky = /向日葵|睡莲/.test(name) ? 'meadow'
+      : /星夜小熊|星星分你/.test(name) ? 'stars'
+      : /特别行动|1225/.test(name) ? 'noel'
+      : /小猫|雪|提灯/.test(name) ? 'winter' : 'paper';
+    arrival.dataset.scene = sky;
+    const animal = sky === 'stars' || sky === 'noel' ? 'bear' : sky === 'meadow' ? 'rabbit' : 'cat';
+    if (wrap.dataset.arrival === 'courier') {
+      if (wrap.dataset.postman !== animal) until = performance.now() + durations.courier;
+      if (!delayed) note.textContent = {cat:'喵，有一封你的信。',bear:'翻过星星山，把信送给你。',rabbit:'穿过花田，给你送信来啦。'}[animal];
+    } else if (!delayed) note.textContent = '有人，给你寄来了一份心意。';
+    wrap.dataset.postman = animal;
+  }
+  choose(hint);
+  wrap.prepend(arrival);
+  wrap.append(skip);
+  wrap.querySelector('.gift-stage').append(letter);
+  wrap.classList.add('delivering', 'arriving');
+  wrap.hidden = false;
+  const slow = setTimeout(() => {
+    delayed = true;
+    note.textContent = '信还在路上，请稍等片刻…';
+    note.classList.add('delayed');
+  }, 9500);
+  function cleanup() {
+    clearTimeout(timer);
+    clearTimeout(slow);
+    wrap.classList.remove('delivering', 'arriving');
+    delete wrap.dataset.arrival;
+    delete wrap.dataset.postman;
+    letter.remove();
+    arrival.remove();
+    skip.remove();
+  }
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    const focused = document.activeElement === skip;
+    skip.hidden = true;
+    GiftEnvelope.loaded();
+    wrap.classList.remove('arriving');
+    if (focused) document.getElementById('gift-seal').focus({preventScroll:true});
+    if (motion.matches) cleanup();
+    else timer = setTimeout(cleanup, 760);
+  }
+  return {
+    scene,
+    configure({style,name}) {
+      // The saved choice also works if a client stripped the URL hint.
+      if (style) choose(style);
+      if (name || !arrival.dataset.scene) scene(name);
+    },
+    reveal() {
+      clearTimeout(slow);
+      const remaining = until - performance.now();
+      if (motion.matches || remaining < 80) return finish();
+      skip.onclick = finish;
+      skip.hidden = false;
+      timer = setTimeout(finish, remaining);
+    },
+    cleanup
+  };
+}
+
+// Animation code is local to the viewer. A received card supplies only raster assets.
+function startStarDelivery(html, choice) {
+  const match = html.match(/<script[^>]*id="le-set-art"[^>]*>([\s\S]*?)<\/script>/);
+  let art;
+  try { art = JSON.parse(match[1]).starDelivery; } catch { return null; }
+  if (!art || !['steps','path','desk','wide'].every(key => typeof art[key]==='string' &&
+      art[key].length<=2097152 && /^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(art[key]))) return null;
+
+  const wrap = document.getElementById('gift-wrap');
+  const stage = wrap.querySelector('.gift-stage');
+  const style = ['paper','desk','courier'].includes(choice) ? choice : 'courier';
+  const desk = style==='desk', walking = style==='courier';
+  const duration = walking ? 5050 : desk ? 2850 : 2650;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const layer = document.createElement('div');
+  layer.id='star-journey';
+  layer.innerHTML = '<div class="vista"></div><div class="air"></div><canvas aria-hidden="true"></canvas>'+
+    '<div class="bear-walk" aria-hidden="true"><div class="paw-shadow"></div><div class="bear-body"></div><div class="warmth"></div></div>'+
+    '<div class="spark" aria-hidden="true"></div><p class="wish-line" role="status"></p>';
+  const skip = document.createElement('button');
+  skip.id='arrival-skip';skip.type='button';skip.textContent='跳过开场';skip.hidden=true;
+  const bear=layer.querySelector('.bear-walk'), body=layer.querySelector('.bear-body');
+  const star=layer.querySelector('.spark'), line=layer.querySelector('.wish-line');
+  const vista=layer.querySelector('.vista');
+  const canvas=layer.querySelector('canvas'), ctx=canvas.getContext('2d');
+  bear.hidden=!walking;
+  bear.style.opacity=star.style.opacity=line.style.opacity='0';
+  line.textContent = walking ? '有颗星星，想亲手交给你。' : desk ? '' : '把今晚的星星，分你一半。';
+  const put=(name,value)=>layer.style.setProperty(name,'url("'+value+'")');
+  if(desk){put('--desk',art.desk);put('--wide-desk',art.wide);}
+  else put('--hill',art.path);
+  if(walking)put('--steps',art.steps);
+  // Prepare only the two pictures needed by the chosen scene.
+  const images = Promise.all((desk ? [innerWidth>=innerHeight?art.wide:art.desk] :
+    walking ? [art.steps,art.path] : [art.path]).map(src=>{
+      const image=new Image();image.src=src;return image.decode();
+    })).then(()=>true,()=>false);
+  wrap.dataset.starDelivery=style;
+  wrap.prepend(layer);wrap.append(skip);
+  stage.style.opacity='0';
+
+  let raf, stopped=false, ready=false, start, w,h,scale, height, stageWidth, restY;
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  const smooth=x=>clamp(x)**2*(3-2*clamp(x));
+  function size(){
+    w=wrap.clientWidth;h=wrap.clientHeight;
+    scale=Math.max(w/1536,h/1024);
+    height=Math.min(.635*h,1.27*w,610);
+    stageWidth=stage.offsetWidth;
+    restY=wrap.dataset.envelopeTheme==='star-bear' && matchMedia('(max-width:540px),(max-height:530px)').matches ? 0 : 12;
+    bear.style.width=bear.style.height=height+'px';
+    const ratio=Math.min(devicePixelRatio||1,2);
+    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+    canvas.style.width=w+'px';canvas.style.height=h+'px';
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+  }
+  function clear(){
+    stopped=true;cancelAnimationFrame(raf);
+    window.removeEventListener('resize',size);
+    reduced.removeEventListener('change',motionChanged);
+    layer.remove();skip.remove();
+    delete wrap.dataset.starDelivery;
+    for(const property of ['transform','opacity','--wax-shine','clip-path'])stage.style.removeProperty(property);
+  }
+  function finish(){
+    if(stopped||!ready)return;
+    const focus=skip===document.activeElement;
+    clear();GiftEnvelope.loaded();
+    if(focus)document.getElementById('gift-seal').focus({preventScroll:true});
+  }
+  function motionChanged(){if(reduced.matches)finish();}
+  function shine(x,y,r,alpha){
+    ctx.globalAlpha=clamp(alpha);
+    ctx.fillStyle='#ffdc82';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  // Registration points for the four painted poses, in 561 x 701 sprite cells.
+  // Column, row, center of grip, planted foot, letter center Y, width and tilt.
+  const poses=[[0,0,326,673,376,133,-7],[1,0,295,650,371,135,0],
+               [0,1,306,669,393,146,0],[1,1,261,677,393,140,-2]];
+  function draw(t){
+    if(stopped)return;
+    const p=clamp(t/duration);
+    const fade=smooth((p-.8)/.2);
+    // Fade through indigo so the two different moon positions never overlap.
+    vista.style.opacity=1-smooth((p-.79)/.105);
+    layer.style.opacity=1-smooth((p-.895)/.105);
+    line.style.opacity=smooth((p-.20)/.13)*(1-smooth((p-.69)/.09));
+    ctx.clearRect(0,0,w,h);
+    for(let i=0;i<46;i++){
+      const x=((i*61.8)%100)*w/100 + Math.sin(t*.001+i)*7;
+      const y=(desk?.16:.44)*h + (i*37%97)/97*h*(desk?.78:.55)+Math.cos(i+t*.0012)*9;
+      shine(x,y,.7+(i%4)*.38,.44+.43*Math.cos(t*.002+i*4));
+    }
+    let x=0, y=0, zoom=1, rotation=0, alpha=1;
+    if(walking){
+      // Follow the S bend in the painted path, with each new foot taking the weight.
+      const walk=clamp(t/2440), stride=walk*10;
+      const steps=[100,158,78,-76,-91,34,53,-24,0];
+      const part=Math.min(7,Math.floor(walk*8)), f=walk*8-part;
+      const across=(steps[part]*(1-f)+steps[part+1]*f)*scale;
+      const size=.14+.86*smooth(walk);
+      const rise=height*size*.026*Math.abs(Math.sin(stride*Math.PI));
+      const foot=h*.47+(h*.84-h*.47)*walk-rise;
+      const id=walk<1 ? (Math.floor(stride)%2) : t>2580&&t<3240 ? 3 : 2;
+      const [col,row,center,bottom,grip,width,angle]=poses[id];
+      body.style.backgroundPosition=(100*col)+'% '+(100*row)+'%';
+      body.style.clipPath=row?'none':'inset(0 0 3.5% 0)';
+      body.style.transform='translate('+((280.5-center)/561*100)+'%,'+((701-bottom)/701*100)+'%)';
+      bear.style.opacity=smooth(t/260)*(1-smooth((p-.78)/.13));
+      bear.style.transform='translate('+(w/2-height/2+across)+'px,'+(foot-h)+'px) scale('+size+')';
+      const handoff=smooth((p-.723)/.277);
+      // Keep the actual stationery between the paws until the bear lets go.
+      x=across;
+      y=(foot-h/2-height*size*(bottom-grip)/701)*(1-handoff)+restY*handoff;
+      zoom=height*size*width/701/stageWidth*(1-handoff)+handoff;
+      rotation=angle;
+      alpha=smooth(t/260);
+      const inset=(id===3?15:17)*(1-smooth((p-.706)/.045));
+      const edge=id===3?100:100-inset;
+      stage.style.clipPath=inset>0?'polygon(0 0,100% 0,100% 39%,'+edge+'% 49%,'+edge+'% 64%,100% 73%,100% 100%,0 100%,0 75%,'+inset+'% 65%,'+inset+'% 49%,0 41%)':'none';
+    }else if(desk){
+      const slide=1-(1-clamp(p/.52))**3;
+      x=(1-slide)*(-w*.66-stageWidth);
+      y=(1-slide)*h*.3+restY*p;
+      rotation=(-24+16*slide)*(1-fade);
+      zoom=.8+.2*fade;
+    }else{
+      const turn=1-(1-clamp(p/.70))**3;
+      y=(1-turn)*h*.22+restY*p;
+      zoom=.16+.60*turn+.24*fade;
+      rotation=-13*(1-turn);
+      alpha=smooth(p/.34);
+    }
+    stage.style.transform='translate('+x+'px,'+y+'px) rotate('+rotation+'deg) scale('+zoom+')';
+    stage.style.opacity=alpha;
+    // The star arcs from the sky or candle onto the moving wax seal.
+    const flight=clamp((p-(walking?.51:.24))/(walking?.218:.44));
+    const sealX=w/2+x+Math.sin(rotation*Math.PI/180)*stageWidth*.21*zoom;
+    const sealY=h/2+y-Math.cos(rotation*Math.PI/180)*stageWidth*.21*zoom;
+    const originX=desk?w*(w>=h?.18:.14):w/2+141*scale;
+    const originY=desk?h*(w>=h?.23:.11):Math.max(30,h/2-429*scale);
+    function arc(u){
+      if(walking){
+        const bend=Math.min(w*.91,w/2+height*.31);
+        return [originX+(bend-originX)*smooth(u/.45)+(sealX-bend)*smooth((u-.74)/.26),
+                originY+(sealY-originY)*smooth(u)];
+      }
+      return [originX+(sealX-originX)*smooth(u)+Math.sin(u*6.28)*Math.min(.21*w,115),
+              originY+(sealY-originY)*u];
+    }
+    const [sx,sy]=arc(flight);
+    const lit=smooth(flight*8)*(1-smooth((flight-.89)/.11));
+    star.style.opacity=lit;star.style.transform='translate('+sx+'px,'+sy+'px) rotate('+(flight*160)+'deg)';
+    for(let i=1;i<=27&&lit>0;i++){
+      const [a,b]=arc(Math.max(0,flight-i*.008));
+      shine(a+Math.sin(i*3)*i*.25,b+Math.cos(i*4)*i*.25,1.9-i*.052,lit*(1-i/28));
+    }
+    const burst=clamp((p-(walking?.703:.65))/.2);
+    stage.style.setProperty('--wax-shine',Math.sin(burst*Math.PI)*.86);
+    if(p<1)raf=requestAnimationFrame(now=>draw(now-start));else finish();
+  }
+  size();window.addEventListener('resize',size);
+  reduced.addEventListener('change',motionChanged);
+  skip.onclick=finish;
+  return {
+    cleanup:clear,
+    reveal(){
+      ready=true;
+      if(reduced.matches)return finish();
+      skip.hidden=false;
+      images.then(decoded=>{
+        if(stopped)return;
+        if(!decoded)return finish();
+        start=performance.now();draw(0);
+      });
+    }
+  };
+}
+</script>
+  <iframe id="card" title="互动贺卡" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
+  <script>
+    // 只替换下一行双引号内的文字。这里使用 sb_publishable_ 开头的公开密钥。
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LfSG32NmXHFCm-WmnzWdng_FP9htyRe";
+    const SUPABASE_URL = "https://mvxgxgqakokhwxfqctmv.supabase.co";
+
+    const statusEl = document.getElementById('status');
+    const welcome = document.getElementById('welcome');
+    const frame = document.getElementById('card');
+    const lookup = document.getElementById('lookup');
+    const retry = document.getElementById('retry');
+    const validCode = value => /^[A-Za-z0-9_-]{12,32}$/.test(value);
+    retry.onclick = () => location.reload();
+    lookup.onsubmit = event => {
+      event.preventDefault();
+      const code = document.getElementById('code').value.trim();
+      if (!validCode(code)) { statusEl.textContent = '请检查贺卡编号，注意大小写。'; return; }
+      const url = new URL(location.href);
+      url.searchParams.set('c', code);
+      location.assign(url.href);
+    };
+
+    async function openCard() {
+      const code = new URL(location.href).searchParams.get('c');
+      welcome.hidden = false;
+      if (!code) { lookup.hidden = false; return; }
+      if (!validCode(code)) { statusEl.textContent = '贺卡编号不完整，请检查朋友发来的链接。'; lookup.hidden = false; return; }
+      if (!SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')) {
+        statusEl.textContent = '展示页尚未配置完成，请先在 index.html 中填入 Supabase 公开密钥。';
+        return;
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      welcome.hidden = true;
+      let arrival = startArrival(new URL(location.href).searchParams.get('a'));
+      try {
+        const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_greeting_card', {
+          method: 'POST',
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ card_code: code }),
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error('暂时无法读取贺卡，请检查网络或展示页配置。');
+        const rows = await response.json();
+        if (!Array.isArray(rows) || !rows.length) throw new Error('这张贺卡暂未发布，或编号有误。');
+        const card = rows[0];
+        if (typeof card.file_path !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_./-]*\.html$/.test(card.file_path)
+            || card.file_path.split('/').some(part => !part || part === '.' || part === '..')
+            || !/^[a-f0-9]{64}$/.test(card.sha256)) throw new Error('贺卡记录不完整，请联系制作者。');
+        arrival.scene(card.title);
+        const file = await fetch(SUPABASE_URL + '/storage/v1/object/public/cards/' + card.file_path.split('/').map(encodeURIComponent).join('/'), { signal: controller.signal });
+        if (!file.ok) throw new Error('贺卡文件暂时无法读取，请稍后再试。');
+        if (Number(file.headers.get('content-length')) > 20971520) throw new Error('贺卡文件过大，请联系制作者。');
+        const bytes = await file.arrayBuffer();
+        if (bytes.byteLength > 20971520) throw new Error('贺卡文件过大，请联系制作者。');
+        const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+        if (digest !== card.sha256) throw new Error('贺卡文件已更新，请制作者同步更新文件校验值。');
+        let html = new TextDecoder().decode(bytes);
+        // New downloads already contain an envelope. Unwrap once so the viewer presents only one.
+        const packed = new DOMParser().parseFromString(html, 'text/html').getElementById('gift-card-payload');
+        if (packed) {
+          const inner = JSON.parse(packed.textContent);
+          if (typeof inner !== 'string' || inner.length > 20971520) throw new Error('信封内的贺卡数据无效。');
+          html = inner;
+        }
+        // Update the legacy interaction hint without changing the saved message.
+        html = html.replace(/(<script[^>]*id="card-data"[^>]*>)([\s\S]*?)(<\/script>)/, (whole, start, raw, end) => {
+          const data = JSON.parse(raw);
+          if (data.page?.hintText !== '点花环抖落积雪 · 点小猫、花、礼物或灯互动 · 点留白翻开') return whole;
+          data.page.hintText = '点图案互动，点空白处打开贺卡';
+          return start + JSON.stringify(data).replace(/</g, '\\u003c') + end;
+        });
+        html = html.replace('<p class="gc-hint">点花环抖落积雪 · 点小猫、花、礼物或灯互动 · 点留白翻开</p>', '<p class="gc-hint">点图案互动，点空白处打开贺卡</p>');
+        // 使用文件内保存好的祝福和内页，避免收件端的本地草稿覆盖成品。
+        const statePattern = /(<script type="application\/json" id="letter-state">)([\s\S]*?)(<\/script>)/;
+        const match = html.match(statePattern);
+        if (!match) throw new Error('这份文件不包含支持的贺卡内容。');
+        const state = JSON.parse(match[2]);
+        state.recipientView = true;
+        state.preview = false;
+        state.composeShare = false;
+        html = html.replace(statePattern, (_, start, data, end) => start + JSON.stringify(state).replace(/</g, '\\u003c') + end);
+        // 兼容旧导出文件：展示模式不启动编辑器的图片回调和尺寸监听。
+        html = html.replace('if(original && !state.preview) {', 'if(original && !state.preview && !state.recipientView) {');
+        html = html.replace('new ResizeObserver(positionInline).observe(paperWrap);', 'if(!state.recipientView && !state.preview)new ResizeObserver(positionInline).observe(paperWrap);');
+        if (!html.includes("if(state.recipientView){el('letter-open').hidden=true;return}")) {
+          html = html.replace("if(state.preview){el('letter-open').hidden=true;", "if(state.recipientView){el('letter-open').hidden=true;return}if(state.preview){el('letter-open').hidden=true;");
+        }
+        const settings = GiftEnvelope.prepare(frame, html);
+        const themed = startStarDelivery(html,settings.style);
+        if (themed) {
+          arrival.cleanup();
+          arrival = themed;
+        } else arrival.configure(settings);
+        frame.onload = arrival.reveal;
+        document.title = typeof card.title === 'string' ? card.title + ' · 给你的贺卡' : '一张寄给你的贺卡';
+        frame.srcdoc = GiftEnvelope.withOpeningSound(html);
+      } catch (error) {
+        arrival.cleanup();
+        GiftEnvelope.cancel();
+        frame.hidden = true;
+        welcome.hidden = false;
+        statusEl.textContent = error.name === 'AbortError' ? '加载时间有些长，请检查网络后重试。' : (error.message || '贺卡暂时无法打开，请稍后重试。');
+        if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message)) {
+          statusEl.textContent = '暂时连不上贺卡服务，请检查网络后重试。若仍打不开，请联系寄信人。';
+        }
+        retry.hidden = false;
+      } finally { clearTimeout(timeout); }
+    }
+    openCard();
+  </script>
+</body>
+</html>
