@@ -1351,6 +1351,32 @@ function startSceneDelivery(html,choice){
       location.assign(url.href);
     };
 
+    function knownScene(title) {
+      return /星夜小熊|把星星分你一半/.test(title) ? 'star-bear' :
+        /圣诞特别行动/.test(title) ? 'operation-noel' : /向日葵/.test(title) ? 'sunflowers' : '';
+    }
+    // Older links lack a theme hint. Remember only a few visual hints, never the
+    // link, recipient or letter. Every visit still fetches and verifies the card.
+    async function oldLinkHint(code) {
+      if (location.protocol !== 'https:') return null;
+      try {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+        const id = Array.from(new Uint8Array(digest,0,12), b=>b.toString(16).padStart(2,'0')).join('');
+        const key = 'greeting:opening-hints';
+        const read = () => JSON.parse(localStorage.getItem(key) || '[]');
+        return {
+          theme:read().find(pair=>pair[0]===id)?.[1],
+          remember(place) {
+            if (!place) return;
+            try {
+              const recent = read().filter(pair=>pair[0]!==id).slice(0,15);
+              localStorage.setItem(key,JSON.stringify([[id,place],...recent]));
+            } catch {} // Storage may be disabled in embedded browsers.
+          }
+        };
+      } catch { return null; }
+    }
+
     function beginFlight(hint, theme) {
       const wrap = document.getElementById('gift-wrap');
       const art = document.getElementById('arrival-art').content;
@@ -1379,10 +1405,7 @@ function startSceneDelivery(html,choice){
       }
       return {
         identify(title) {
-          if (scene) return;
-          const place = /星夜小熊|把星星分你一半/.test(title) ? 'star-bear' :
-            /圣诞特别行动/.test(title) ? 'operation-noel' : /向日葵/.test(title) ? 'sunflowers' : '';
-          if (show(place)) art.prepend(sky);
+          if (!scene && show(knownScene(title))) art.prepend(sky);
         },
         dispose() {
           scene?.dispose();
@@ -1410,7 +1433,8 @@ function startSceneDelivery(html,choice){
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
       const hint = params.get('a');
-      let flight = beginFlight(hint, params.get('t')), arrival;
+      const previous = params.has('t') ? null : await oldLinkHint(code);
+      let flight = beginFlight(hint, params.get('t') || previous?.theme), arrival;
       try {
         const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_greeting_card', {
           method: 'POST',
@@ -1488,6 +1512,7 @@ function startSceneDelivery(html,choice){
           html = html.replace("if(state.preview){el('letter-open').hidden=true;", "if(state.recipientView){el('letter-open').hidden=true;return}if(state.preview){el('letter-open').hidden=true;");
         }
         const settings = GiftEnvelope.prepare(frame, html);
+        previous?.remember(knownScene(settings.name || card.title));
         // Only the verified card can supply the character, stationery and final style.
         const style = settings.style || hint;
         flight.dispose();
