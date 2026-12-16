@@ -17,15 +17,27 @@
     button:focus-visible,input:focus-visible{outline:3px solid #c4a56b;outline-offset:3px}
     #retry{margin-top:16px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
     [hidden]{display:none!important}
-    /* No character or envelope until the saved artwork is known. */
-    #welcome[data-loading]{position:fixed;inset:0;background:radial-gradient(ellipse at center,#122e61,#051747 76%)}
-    #welcome[data-loading] .envelope{background:none;border:0;box-shadow:none;position:relative}
-    #welcome[data-loading] h1{display:none}
-    #welcome[data-loading] .ornament{color:#ffe09a;font:38px Georgia,serif;text-shadow:0 0 18px #ffcb75a8}
-    #welcome[data-loading] #status{position:absolute;left:0;right:0;color:#ffebc5;letter-spacing:.12em}
-    @media(prefers-reduced-motion:no-preference){
-      #welcome[data-loading] .ornament{animation:waiting-star 1.4s ease-in-out infinite alternate}
-      @keyframes waiting-star{from{opacity:.54;transform:scale(.8)}to{opacity:1;transform:scale(1.07)}}
+    /* The opening sky and desk light can move before the saved artwork arrives. */
+    #gift-wrap.in-flight :is(.gift-stage,.gift-caption,#gift-skip,#arrival-note){display:none}
+    #gift-wrap.in-flight #arrival-shade{transform-origin:top left;animation:desk-breeze 4s ease-in-out infinite alternate}
+    #flight{position:absolute;inset:0;margin:auto;width:min(100%,680px,140vh);height:auto;
+      color:#ac7434;overflow:visible;filter:drop-shadow(0 4px 5px #834e1933)}
+    #flight .route{stroke:currentColor;stroke-dasharray:2 6;stroke-linecap:round;opacity:.55;
+      animation:trace 1.2s linear infinite}
+    #flight .plane{offset-path:path("M-55 207 C76 230 106 62 221 119 S332 212 455 30");
+      animation:glide 3.8s -1s linear infinite}
+    #flight .paw{display:none;fill:currentColor;animation:footstep 2.6s ease-out infinite both}
+    #gift-wrap[data-arrival=courier] #flight .paw{display:block}
+    #gift-wrap:is([data-arrival=courier],[data-arrival=desk]) #flight :is(.plane,.route){display:none}
+    #flight .fleck{fill:#ffecaf;stroke:#ce924f;stroke-width:.45;transform-box:fill-box;
+      transform-origin:center;animation:twinkle 2s ease-in-out infinite alternate}
+    @keyframes trace{to{stroke-dashoffset:-24}}
+    @keyframes glide{from{offset-distance:0;opacity:0}22%,76%{opacity:1}to{offset-distance:100%;opacity:0}}
+    @keyframes footstep{0%,62%,100%{opacity:0}10%,30%{opacity:.85}}
+    @keyframes twinkle{from{transform:translate(-5px,9px) scale(.48);opacity:.45}to{transform:translate(4px,-9px) scale(1.15)}}
+    @media(prefers-reduced-motion:reduce){
+      #gift-wrap.in-flight *{animation:none!important}
+      #flight .plane{offset-distance:46%}
     }
   </style>
 <style id="gift-style">:root{--paper-texture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -310,6 +322,35 @@
       <button id="retry" type="button" hidden>重新加载</button>
     </section>
   </main>
+  <svg id="flight" hidden aria-hidden="true" viewBox="0 0 400 260">
+    <defs>
+      <g id="print">
+        <path d="M-9 5Q0-9 9 5Q14 14 0 11Q-14 14-9 5"/>
+        <ellipse cx="-10" cy="-3" rx="2.6" ry="4"/><ellipse cx="10" cy="-3" rx="2.6" ry="4"/>
+        <ellipse cx="-3.6" cy="-9" rx="3" ry="4.3"/><ellipse cx="3.6" cy="-9" rx="3" ry="4.3"/>
+      </g>
+      <path id="fleck" d="M0-8Q.6-.6 6 0Q.6.6 0 8Q-.6.6-6 0Q-.6-.6 0-8"/>
+    </defs>
+    <path class="route" fill="none" d="M-55 207 C76 230 106 62 221 119 S332 212 455 30"/>
+    <g class="plane" stroke="#bd8744" stroke-linejoin="round" stroke-width=".8">
+      <path fill="#fffdf3" d="M-35-23L36 0L-35 22L-21 0Z"/>
+      <path fill="#e2b56e" d="M-21 0L36 0L-24 9Z"/>
+      <path fill="#fff0cf" d="M-35 22L36 0L-24 6Z"/>
+      <path fill="#b84b36" stroke="none" d="M-14-7C-19-14-26-6-14-3C-4-9-12-13-14-7"/>
+    </g>
+    <use class="paw" href="#print" transform="translate(90 204) rotate(16)" style="animation-delay:-.55s"/>
+    <use class="paw" href="#print" transform="translate(133 196) rotate(38)" style="animation-delay:-.25s"/>
+    <use class="paw" href="#print" transform="translate(145 151) rotate(34)" style="animation-delay:.05s"/>
+    <use class="paw" href="#print" transform="translate(193 147) rotate(74)" style="animation-delay:.35s"/>
+    <use class="paw" href="#print" transform="translate(220 105) rotate(42)" style="animation-delay:.65s"/>
+    <use class="paw" href="#print" transform="translate(266 108) rotate(66)" style="animation-delay:.95s"/>
+    <use class="paw" href="#print" transform="translate(294 64) rotate(28)" style="animation-delay:1.25s"/>
+    <use class="fleck" href="#fleck" x="78" y="90"/>
+    <use class="fleck" href="#fleck" x="113" y="68" style="animation-delay:-1s"/>
+    <use class="fleck" href="#fleck" x="233" y="203" style="animation-delay:-.4s"/>
+    <use class="fleck" href="#fleck" x="329" y="153" style="animation-delay:-1.6s"/>
+    <use class="fleck" href="#fleck" x="207" y="37" style="animation-delay:-1.3s"/>
+  </svg>
 <!-- gift-envelope:start -->
 <section id="gift-wrap" aria-label="收到一封信" data-phase="sealed" hidden>
   <div class="gift-heading" hidden></div>
@@ -1015,20 +1056,42 @@ function startStarDelivery(html, choice) {
       location.assign(url.href);
     };
 
+    function beginFlight(hint) {
+      const wrap = document.getElementById('gift-wrap');
+      const art = document.getElementById('arrival-art').content;
+      const sky = art.getElementById('arrival');
+      const flight = document.getElementById('flight');
+      sky.append(flight);
+      flight.removeAttribute('hidden');
+      wrap.dataset.arrival = ['desk','courier'].includes(hint) ? hint : 'paper';
+      wrap.classList.add('in-flight');
+      wrap.prepend(sky);
+      wrap.hidden = false;
+      return () => {
+        flight.remove();
+        art.prepend(sky);
+        wrap.classList.remove('in-flight');
+        delete wrap.dataset.arrival;
+      };
+    }
+
     async function openCard() {
-      const code = new URL(location.href).searchParams.get('c');
-      welcome.hidden = false;
-      if (!code) { lookup.hidden = false; return; }
-      if (!validCode(code)) { statusEl.textContent = '贺卡编号不完整，请检查朋友发来的链接。'; lookup.hidden = false; return; }
+      const params = new URL(location.href).searchParams;
+      const code = params.get('c');
+      if (!validCode(code)) {
+        welcome.hidden = lookup.hidden = false;
+        if (code) statusEl.textContent = '贺卡编号不完整，请检查朋友发来的链接。';
+        return;
+      }
       if (!SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')) {
+        welcome.hidden = false;
         statusEl.textContent = '展示页尚未配置完成，请先在 index.html 中填入 Supabase 公开密钥。';
         return;
       }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
-      welcome.dataset.loading = '';
-      statusEl.textContent = '信正在送来…';
-      let arrival;
+      const hint = params.get('a');
+      let endFlight = beginFlight(hint), arrival;
       try {
         const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_greeting_card', {
           method: 'POST',
@@ -1082,18 +1145,20 @@ function startStarDelivery(html, choice) {
           html = html.replace("if(state.preview){el('letter-open').hidden=true;", "if(state.recipientView){el('letter-open').hidden=true;return}if(state.preview){el('letter-open').hidden=true;");
         }
         const settings = GiftEnvelope.prepare(frame, html);
-        // The URL only hints at the motion. Resolve the artwork before mounting any animation.
-        const style = settings.style || new URL(location.href).searchParams.get('a');
+        // Only the verified card can supply the character, stationery and final style.
+        const style = settings.style || hint;
+        endFlight();
+        endFlight = null;
         arrival = startStarDelivery(html, style);
         if (!arrival) {
           arrival = startArrival(style);
           arrival.configure({style, name: settings.name || card.title});
         }
-        welcome.hidden = true;
         frame.onload = arrival.reveal;
         document.title = typeof card.title === 'string' ? card.title + ' · 给你的贺卡' : '一张寄给你的贺卡';
         frame.srcdoc = GiftEnvelope.withOpeningSound(html);
       } catch (error) {
+        endFlight?.();
         arrival?.cleanup();
         GiftEnvelope.cancel();
         frame.hidden = true;
@@ -1105,7 +1170,6 @@ function startStarDelivery(html, choice) {
         retry.hidden = false;
       } finally {
         clearTimeout(timeout);
-        delete welcome.dataset.loading;
       }
     }
     openCard();
