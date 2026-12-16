@@ -17,6 +17,16 @@
     button:focus-visible,input:focus-visible{outline:3px solid #c4a56b;outline-offset:3px}
     #retry{margin-top:16px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
     [hidden]{display:none!important}
+    /* No character or envelope until the saved artwork is known. */
+    #welcome[data-loading]{position:fixed;inset:0;background:radial-gradient(ellipse at center,#122e61,#051747 76%)}
+    #welcome[data-loading] .envelope{background:none;border:0;box-shadow:none;position:relative}
+    #welcome[data-loading] h1{display:none}
+    #welcome[data-loading] .ornament{color:#ffe09a;font:38px Georgia,serif;text-shadow:0 0 18px #ffcb75a8}
+    #welcome[data-loading] #status{position:absolute;left:0;right:0;color:#ffebc5;letter-spacing:.12em}
+    @media(prefers-reduced-motion:no-preference){
+      #welcome[data-loading] .ornament{animation:waiting-star 1.4s ease-in-out infinite alternate}
+      @keyframes waiting-star{from{opacity:.54;transform:scale(.8)}to{opacity:1;transform:scale(1.07)}}
+    }
   </style>
 <style id="gift-style">:root{--paper-texture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.16' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* Original envelope presentation; card renderer stays in its isolated iframe. */
@@ -1016,8 +1026,9 @@ function startStarDelivery(html, choice) {
       }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
-      welcome.hidden = true;
-      let arrival = startArrival(new URL(location.href).searchParams.get('a'));
+      welcome.dataset.loading = '';
+      statusEl.textContent = '信正在送来…';
+      let arrival;
       try {
         const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_greeting_card', {
           method: 'POST',
@@ -1032,7 +1043,6 @@ function startStarDelivery(html, choice) {
         if (typeof card.file_path !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_./-]*\.html$/.test(card.file_path)
             || card.file_path.split('/').some(part => !part || part === '.' || part === '..')
             || !/^[a-f0-9]{64}$/.test(card.sha256)) throw new Error('贺卡记录不完整，请联系制作者。');
-        arrival.scene(card.title);
         const file = await fetch(SUPABASE_URL + '/storage/v1/object/public/cards/' + card.file_path.split('/').map(encodeURIComponent).join('/'), { signal: controller.signal });
         if (!file.ok) throw new Error('贺卡文件暂时无法读取，请稍后再试。');
         if (Number(file.headers.get('content-length')) > 20971520) throw new Error('贺卡文件过大，请联系制作者。');
@@ -1072,16 +1082,19 @@ function startStarDelivery(html, choice) {
           html = html.replace("if(state.preview){el('letter-open').hidden=true;", "if(state.recipientView){el('letter-open').hidden=true;return}if(state.preview){el('letter-open').hidden=true;");
         }
         const settings = GiftEnvelope.prepare(frame, html);
-        const themed = startStarDelivery(html,settings.style);
-        if (themed) {
-          arrival.cleanup();
-          arrival = themed;
-        } else arrival.configure(settings);
+        // The URL only hints at the motion. Resolve the artwork before mounting any animation.
+        const style = settings.style || new URL(location.href).searchParams.get('a');
+        arrival = startStarDelivery(html, style);
+        if (!arrival) {
+          arrival = startArrival(style);
+          arrival.configure({style, name: settings.name || card.title});
+        }
+        welcome.hidden = true;
         frame.onload = arrival.reveal;
         document.title = typeof card.title === 'string' ? card.title + ' · 给你的贺卡' : '一张寄给你的贺卡';
         frame.srcdoc = GiftEnvelope.withOpeningSound(html);
       } catch (error) {
-        arrival.cleanup();
+        arrival?.cleanup();
         GiftEnvelope.cancel();
         frame.hidden = true;
         welcome.hidden = false;
@@ -1090,7 +1103,10 @@ function startStarDelivery(html, choice) {
           statusEl.textContent = '暂时连不上贺卡服务，请检查网络后重试。若仍打不开，请联系寄信人。';
         }
         retry.hidden = false;
-      } finally { clearTimeout(timeout); }
+      } finally {
+        clearTimeout(timeout);
+        delete welcome.dataset.loading;
+      }
     }
     openCard();
   </script>
